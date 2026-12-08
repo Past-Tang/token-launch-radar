@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/token-radar-01/Past-Tang/token-launch-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 [![reward](https://make.fun/badge/token-radar-01/Past-Tang/token-launch-radar/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 
-EPOCH Token Launch Radar: empirically calibrated two-stage pre-token valuation (held-out-pruned Huber IRLS size curve with walk-forward 2.14x median error vs 3.54x linear baseline, paired with 5-fold CV AUC 0.798 / Brier 0.182 logistic peer tokenization odds), seeded bootstrap value & rank bands, and chain-costed 5-step farm plans across all 198 pre-token DeFi protocols with exact 758-protocol accounting.
+EPOCH v3 Token Launch Radar: empirically calibrated two-stage pre-token valuation refit live in the browser (`dashboard/model.js`) with verified `board.json` checksum, dual held-out evidence courts with placebo controls (Stage 1 Huber IRLS log-TVL + L2-shrunk sector: walk-forward ×2.15 median miss vs ×4.00 flat, empirical LOO range coverage 47%/78% on P25-P75/P10-P90; Stage 2 6-term monotone survival hazard: 10-fold CV AUC 0.825 / Brier 0.171 vs 0.247 base), 200 seeded Huber bootstrap rank ranges, 758-protocol accounting, and 8-step chain-costed farm plans with 4% T-bill carry across all 198 pre-token DeFi protocols.
 
 ## Run it
 

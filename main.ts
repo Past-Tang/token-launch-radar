@@ -1,5 +1,6 @@
-// EPOCH Token Launch Radar — deterministic Node 22 entrypoint (stdlib only).
-// Delegates all valuation, validation, cohort odds, bootstrap, and farm math directly to dashboard/model.js.
+// EPOCH v3 Token Launch Radar — deterministic Node 22 entrypoint (stdlib only).
+// Runs dashboard/model.js directly to produce board.json and passes the raw sealed snapshot + checksum to data.js
+// so the static page refits both stages, every evidence court, and all 200 bootstrap draws live in the browser.
 
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,8 +15,8 @@ interface SnapProto {
 }
 interface Snapshot { as_of: string; source: string; floor_usd: number; watchlist: string[]; protocols: SnapProto[]; }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const api = (globalThis as unknown as { EpochModel?: Record<string, (...args: any[]) => any> }).EpochModel;
-if (!api) { process.stderr.write('epoch: failed to load dashboard/model.js\n'); process.exit(1); }
+const model = (globalThis as unknown as { EPOCHModel?: Record<string, (...args: any[]) => any> }).EPOCHModel;
+if (!model) { process.stderr.write('epoch: failed to load dashboard/model.js\n'); process.exit(1); }
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const TEXT_MAX_BYTES = 65_536;
@@ -43,94 +44,6 @@ function copyFlatDir(src: string, dst: string): string[] {
     copyFileSync(p, target); safeChmod(target, 0o644); copied.push(name);
   }
   return copied;
-}
-
-function assembleRadar(snapshot: Snapshot) {
-  const uni = api!.classifyUniverse(snapshot);
-  const valModel = api!.fitHuberSizeCurve(uni.comparables);
-  const validation = api!.runHeldOutAblation(uni.comparables);
-  const cohort = api!.fitPeerTokenOdds(uni.liveClean, uni.preToken);
-  const boot = api!.bootstrapIntervals(uni.comparables, uni.preToken, cohort.preOdds, 100);
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const scored = uni.preToken.map((p: any) => {
-    const cond = api!.predictConditionalValue(p, valModel);
-    const odds = cohort.preOdds.get(p.slug) || { prob: 0.5, contrib: { age: 0, tvl: 0, flow7d: 0, cat: 0, chains: 0 } };
-    const peerRate = Number(odds.prob.toFixed(3));
-    const impliedEv = Math.max(1000, Math.round(cond.cond_value_usd * odds.prob));
-    const iv = boot.get(p.slug);
-    const catStat = cohort.catRateLookup[p.category] || { total: 0, live: 0, rate: 0.5 };
-    const farm = api!.buildCostedFarmPlan(p, impliedEv, peerRate, 5000, 25);
-    return {
-      slug: p.slug, name: p.name, category: p.category, chains: p.chains, tvl_usd: p.tvl_usd,
-      change_7d: p.change_7d, listed_at: p.listed_at, age_days: p.age_days, tier: p.tier,
-      on_watchlist: p.on_watchlist, live_siblings: p.live_siblings,
-      cond_value_usd: cond.cond_value_usd, implied_value_usd: impliedEv,
-      val_p10: iv.val_p10, val_p90: iv.val_p90, rank_low: iv.rank_low, rank_high: iv.rank_high,
-      mcap_tvl_ratio: Number((cond.cond_value_usd / Math.max(p.tvl_usd, 1)).toFixed(4)),
-      factors: { anchor_usd: cond.anchor_usd, tvl_mult: cond.tvl_mult, chain_mult: cond.chain_mult },
-      peer_rate: peerRate, odds_contrib: odds.contrib,
-      cat_peer_live: catStat.live, cat_peer_total: catStat.total, cat_peer_rate: Number(catStat.rate.toFixed(3)),
-      nearest_comps: api!.findNearestComparables(p, uni.comparables), farm, farm_steps: farm.farm_steps,
-    };
-  });
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  scored.sort((a: any, b: any) => b.implied_value_usd - a.implied_value_usd || (a.slug < b.slug ? -1 : 1));
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  scored.forEach((row: any, idx: number) => { row.rank = idx + 1; });
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const board = scored.map((r: any) => ({
-    slug: r.slug, name: r.name, rank: r.rank, implied_value_usd: r.implied_value_usd,
-    cond_value_usd: r.cond_value_usd, peer_rate: r.peer_rate, farm_steps: r.farm_steps,
-    tier: r.tier, on_watchlist: r.on_watchlist, tvl_usd: r.tvl_usd, change_7d: r.change_7d,
-    age_days: r.age_days, val_p10: r.val_p10, val_p90: r.val_p90,
-    farm_verdict: r.farm.verdict, farm_net_per_hour: r.farm.net_per_hour,
-  }));
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const liveComps = uni.comparables.slice().sort((a: any, b: any) => b.mcap_usd - a.mcap_usd || (a.slug < b.slug ? -1 : 1))
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    .map((c: any) => ({
-      slug: c.slug, name: c.name, symbol: c.symbol || 'LIVE', category: c.category, chains: c.chains,
-      tvl_usd: c.tvl_usd, mcap_usd: c.mcap_usd, change_7d: c.change_7d, listed_at: c.listed_at, age_days: c.age_days,
-      ratio: Number((c.mcap_usd / Math.max(c.tvl_usd, 1)).toFixed(4)),
-      model_pred: api!.predictConditionalValue(c, valModel).cond_value_usd,
-    }));
-
-  const scaleTiers = [
-    ['$5M-$25M', 5e6, 25e6], ['$25M-$100M', 25e6, 100e6],
-    ['$100M-$500M', 100e6, 500e6], ['$500M+', 500e6, 1e15],
-  ].map(([label, lo, hi]) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sub = uni.comparables.filter((c: any) => c.tvl_usd >= (lo as number) && c.tvl_usd < (hi as number));
-    return {
-      label, n: sub.length,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      med_mcap: Math.round(api!.median(sub.map((c: any) => c.mcap_usd))),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      med_ratio: Number(api!.median(sub.map((c: any) => c.mcap_usd / c.tvl_usd)).toFixed(3)),
-    };
-  });
-
-  return {
-    board,
-    radar: {
-      as_of: snapshot.as_of, source: snapshot.source, floor_usd: snapshot.floor_usd,
-      counts: uni.counts, excl_counts: uni.exclCounts,
-      model: {
-        beta: valModel.beta.map((v: number) => Number(v.toFixed(4))), validation,
-        cohort: {
-          n_pool: cohort.n_pool, n_live: cohort.n_live, cv_auc: cohort.cv_auc,
-          cv_brier: cohort.cv_brier, weights: cohort.weights, top_categories: cohort.categoryRates.slice(0, 10),
-        },
-        scale_tiers: scaleTiers,
-      },
-      rows: scored, live_comps: liveComps,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      excluded_sample: uni.excluded.sort((a: any, b: any) => b.tvl_usd - a.tvl_usd).slice(0, 24),
-    },
-  };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -167,7 +80,22 @@ const outDir = readArg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 const skipDossier = process.argv.includes('--skip-dossier');
 
 const snapshot = JSON.parse(readFileSync(inputFile, 'utf8')) as Snapshot;
-const { board, radar } = assembleRadar(snapshot);
+const radar = model.buildFullRadar(snapshot, { deposit: 10000, dropShare: 0.075, weeks: 12 });
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const board = radar.rows.map((r: any) => ({
+  slug: r.slug, name: r.name, rank: r.rank,
+  implied_value_usd: r.implied_value_usd,
+  cond_value_usd: r.cond_value_usd,
+  hazard_12m: r.hazard_12m,
+  farm_steps: r.farm_steps,
+  tier: r.tier, on_watchlist: r.on_watchlist,
+  tvl_usd: r.tvl_usd, change_7d: r.change_7d, age_days: r.age_days,
+  val_p25: r.val_p25, val_p75: r.val_p75, val_p10: r.val_p10, val_p90: r.val_p90,
+  rank_low: r.rank_low, rank_high: r.rank_high,
+  farm_verdict: r.farm.verdict, farm_net_per_hr: r.farm.net_per_hr,
+}));
+
 const issue = validateBoard(board, snapshot);
 if (issue !== null) { process.stderr.write(`epoch: board failed self-check: ${issue}\n`); process.exit(1); }
 
@@ -175,8 +103,14 @@ mkdirSync(outDir, { recursive: true }); safeChmod(outDir, 0o755);
 writeFileSync(join(outDir, 'board.json'), `${JSON.stringify({ rows: board })}\n`);
 safeChmod(join(outDir, 'board.json'), 0o644);
 
-const safeJson = JSON.stringify(radar).replace(/</g, '\\u003c');
-writeFileSync(join(outDir, 'data.js'), `window.__EPOCH_DATA__ = ${safeJson};\n`);
+// Ship raw sealed snapshot + board.json verification manifest so the browser genuinely refits live.
+const safeSnap = JSON.stringify(snapshot).replace(/</g, '\\u003c');
+const safeManifest = JSON.stringify({
+  checksum: radar.integrity.checksum,
+  rows: radar.integrity.rows,
+  totalImplied: radar.integrity.totalImplied,
+});
+writeFileSync(join(outDir, 'data.js'), `window.__EPOCH_SNAPSHOT__ = ${safeSnap};\nwindow.__EPOCH_BOARD_MANIFEST__ = ${safeManifest};\n`);
 safeChmod(join(outDir, 'data.js'), 0o644);
 
 const dashFiles = copyFlatDir(join(here, 'dashboard'), join(outDir, 'dashboard'));
@@ -190,5 +124,6 @@ if (!skipDossier) {
 }
 
 const c = radar.counts as Record<string, number>;
-process.stdout.write(`epoch v2: ${c.total} snapshot -> ${c.pre_total} ranked (${c.watchlist} watchlist, ${c.sub_product} sub-product, ${c.early} early), ${c.live_all} live, ${c.excluded} excluded\n`);
-process.stdout.write(`epoch v2: wrote board.json, data.js, dashboard/ (${dashFiles.length} files), screenshots/ (${shotFiles.length} images)${skipDossier ? '' : ', dossier.json'}\n`);
+const ig = radar.integrity as Record<string, unknown>;
+process.stdout.write(`epoch v3: ${c.total} snapshot -> ${c.pre_total} ranked (${c.watchlist} watchlist, ${c.off_list} off-list, ${c.early} early), ${c.live_all} live, ${c.excluded} set-aside | checksum=${ig.checksum}\n`);
+process.stdout.write(`epoch v3: wrote board.json, data.js, dashboard/ (${dashFiles.length} files), screenshots/ (${shotFiles.length} images)${skipDossier ? '' : ', dossier.json'}\n`);
