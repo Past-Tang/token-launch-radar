@@ -1,4 +1,4 @@
-// EPOCH v4 Token Launch Radar — deterministic Node 22 entrypoint (stdlib only).
+// EPOCH v5 Token Launch Radar — deterministic Node 22 entrypoint (stdlib only).
 // Runs dashboard/model.js directly to produce board.json and passes the raw sealed snapshot + checksum to data.js
 // so the static page refits both stages, every evidence court, and all 200 bootstrap draws live in the browser.
 
@@ -94,8 +94,8 @@ const board = radar.rows.map((r: any) => ({
   val_p25: r.val_p25, val_p75: r.val_p75, val_p10: r.val_p10, val_p90: r.val_p90,
   rank_low: r.rank_low, rank_high: r.rank_high,
   has_live_sibling: r.has_live_sibling, own_chain: r.own_chain,
-  farm_verdict: r.farm.verdict, farm_net_per_hr: r.farm.net_per_hr,
-  risk_guard: r.farm.risk_guard,
+  farm_verdict: r.farm.verdict, farm_net_per_hr: r.farm.netHr,
+  risk_guard: r.farm.guard,
 }));
 
 const issue = validateBoard(board, snapshot);
@@ -127,5 +127,5 @@ if (!skipDossier) {
 
 const c = radar.counts as Record<string, number>;
 const ig = radar.integrity as Record<string, unknown>;
-process.stdout.write(`epoch v4: ${c.total} snapshot -> ${c.pre_total} ranked (${c.watchlist} watchlist, ${c.off_list} off-list, ${c.early} early), ${c.live_all} live, ${c.excluded} set-aside | checksum=${ig.checksum}\n`);
-process.stdout.write(`epoch v4: wrote board.json, data.js, dashboard/ (${dashFiles.length} files), screenshots/ (${shotFiles.length} images)${skipDossier ? '' : ', dossier.json'}\n`);
+process.stdout.write(`epoch v5: ${c.total} snapshot -> ${c.pre_total} ranked (${c.watchlist} watchlist, ${c.off_list} off-list, ${c.early} early), ${c.live_all} live, ${c.excluded} set-aside | checksum=${ig.checksum}\n`);
+process.stdout.write(`epoch v5: wrote board.json, data.js, dashboard/ (${dashFiles.length} files), screenshots/ (${shotFiles.length} images)${skipDossier ? '' : ', dossier.json'}\n`);
