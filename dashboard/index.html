@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meridian · Token Launch Radar</title>
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <div>
+          <div class="brand-title">MERIDIAN <span class="brand-sep">/</span> Token Launch Radar</div>
+          <div class="brand-sub" id="metaSub">Huber IRLS valuation &amp; costed farm economics</div>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Dashboard views">
+        <button class="tab active" data-view="radar" role="tab" aria-selected="true">Pre-Token Radar <span class="tab-cnt" id="cntRadar">198</span></button>
+        <button class="tab" data-view="comps" role="tab" aria-selected="false">Live Comparables <span class="tab-cnt" id="cntComps">92</span></button>
+        <button class="tab" data-view="audit" role="tab" aria-selected="false">Model &amp; Audit <span class="tab-cnt" id="cntAudit">758</span></button>
+      </nav>
+      <div class="sim-controls">
+        <label class="sim-field"><span>Ticket</span>
+          <select id="depositSelect" aria-label="Reference farm deposit">
+            <option value="1000">$1,000</option><option value="5000" selected>$5,000</option>
+            <option value="15000">$15,000</option><option value="50000">$50,000</option>
+          </select>
+        </label>
+        <label class="sim-field"><span>Circ Pool</span>
+          <select id="poolSelect" aria-label="Community pool share of circulating cap">
+            <option value="15">15%</option><option value="25" selected>25%</option><option value="40">40%</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="kpi-strip" id="kpiStrip" aria-label="Summary evidence metrics"></section>
+
+    <section id="viewRadar">
+      <div class="charts-row" id="chartsRow">
+        <article class="chart-card">
+          <div class="chart-head">
+            <div>
+              <h2>Empirical Scale Compression: Live MCap vs TVL</h2>
+              <p class="chart-note">92 clean DeFi comparables (log-log): Huber fit (<span class="leg-huber">TVL<sup>0.41</sup></span>) vs naive linear (<span class="leg-lin">0.25&times; TVL</span>) &amp; active radar (<span class="leg-rad">dots</span>)</p>
+            </div>
+            <span class="chip chip-blue" id="cvBadge">WF 2.27&times; vs 3.54&times;</span>
+          </div>
+          <div id="scatterWrap" class="svg-wrap"></div>
+        </article>
+        <article class="chart-card">
+          <div class="chart-head">
+            <div>
+              <h2>Sector Tokenization Base Rate</h2>
+              <p class="chart-note">Share of clean DeFi peers with a live token across 442 protocols (5CV AUC <strong id="aucBadge">0.747</strong>)</p>
+            </div>
+            <span class="chip chip-slate">Descriptive Cohort</span>
+          </div>
+          <div id="sectorWrap" class="svg-wrap"></div>
+        </article>
+      </div>
+
+      <div class="toolbar" id="toolbarBar" aria-label="Filters and sorting">
+        <div class="pill-group" id="tierPills"></div>
+        <div class="pill-group" id="verdictPills"></div>
+        <div class="toolbar-right">
+          <select id="catFilter" aria-label="Category"><option value="">All Categories</option></select>
+          <select id="chainFilter" aria-label="Chain"><option value="">All Chains</option></select>
+          <select id="sortSelect" aria-label="Sort">
+            <option value="rank">Sort: Implied Value (Rank)</option>
+            <option value="net_hr">Sort: Farm Net $/hr</option>
+            <option value="tvl">Sort: TVL</option>
+            <option value="chg7d">Sort: 7d Growth</option>
+            <option value="peer">Sort: Peer Token Rate</option>
+            <option value="age">Sort: Pre-Token Age</option>
+          </select>
+          <input id="searchInput" type="search" placeholder="Search protocol, chain..." aria-label="Search">
+          <button id="resetBtn" class="btn-ghost" type="button">Reset</button>
+        </div>
+      </div>
+
+      <div class="filter-status" id="filterStatus"></div>
+
+      <div class="board-stage" id="boardStage">
+        <div class="table-card">
+          <table class="data-table" id="radarTable">
+            <thead>
+              <tr>
+                <th class="col-rank sortable" data-sort="rank">Rank <span class="sub-th">P10-P90</span></th>
+                <th class="col-proto">Protocol &amp; Tier</th>
+                <th class="col-num sortable" data-sort="tvl">TVL &amp; 7d</th>
+                <th class="col-num sortable hide-narrow" data-sort="age">Age</th>
+                <th class="col-val sortable" data-sort="rank">Implied Value <span class="sub-th">P10 &ndash; P90</span></th>
+                <th class="col-num sortable hide-narrow" data-sort="peer">Peer Rate</th>
+                <th class="col-chain hide-narrow">Best Chain &amp; Cost</th>
+                <th class="col-verdict sortable" data-sort="net_hr">Verdict &amp; $/hr</th>
+              </tr>
+            </thead>
+            <tbody id="radarBody"></tbody>
+          </table>
+        </div>
+        <aside class="detail-drawer hidden" id="detailDrawer" aria-label="Protocol detail">
+          <div id="detailContent"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="viewComps" class="hidden">
+      <div class="section-banner">
+        <div>
+          <h2>Separated Live-Token Comparables (92 Clean DeFi of 416 Live)</h2>
+          <p>Protocols recording a live token (<code>gecko_id</code> or <code>symbol</code>) are separated from the pre-token radar and calibrate the Huber scale-compression model.</p>
+        </div>
+        <div id="scaleTierPills" class="tier-mini-row"></div>
+      </div>
+      <div class="table-card">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Protocol</th><th>Category</th><th class="col-num">TVL</th><th class="col-num">MCap</th><th class="col-num">MCap/TVL</th><th class="col-num">Huber Fit</th><th class="col-num">7d &Delta;</th></tr></thead>
+          <tbody id="compsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="viewAudit" class="hidden"><div class="audit-grid" id="auditContent"></div></section>
+  </main>
+
+  <footer class="foot">
+    <span>Sealed DefiLlama snapshot (<strong id="footDate">2026-11-14</strong>). Pre-token reflects snapshot fields only, not proof no token exists or will launch.</span>
+    <span>Shared engine: <code>dashboard/model.js</code></span>
+  </footer>
+  <script src="../data.js"></script><script src="./model.js"></script><script src="./app.js"></script>
+</body>
+</html>
