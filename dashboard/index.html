@@ -1,16 +1,38 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EPOCH v3 — Token Launch Radar</title><link rel="stylesheet" href="./app.css"></head><body>
-<header class="hd"><div class="hdi"><div class="br"><div class="bm">E</div><div><h1>EPOCH <span class="sp">/</span> Token Launch Radar</h1><p class="sub">Pre-token protocols ranked by Huber size-curve value × 12-month survival hazard — refit live, zero network.</p></div></div><nav class="tabs" id="navTabs"><button class="tab on" data-v="board">Board <span class="tb" id="tB">198</span></button><button class="tab" data-v="ledger">Ledger <span class="tb" id="tL">758</span></button><button class="tab" data-v="comps">Comps <span class="tb" id="tC">92</span></button><button class="tab" data-v="method">Method</button></nav><div class="meta" id="snapMeta"></div></div></header>
-<main class="sh" id="appRoot">
-<section id="vBoard">
-<div class="fb" id="fBan"></div><div class="kpis" id="kpiG"></div>
-<div class="ag" id="acctG"><div class="pn" id="acctP"></div><div class="pn" id="nevP"></div></div>
-<div class="ig" id="igStrip"></div>
-<div class="cg" id="crtG"><div class="pn cp" id="vcP"></div><div class="pn cp" id="ocP"></div><div class="pn cp" id="hoP"></div></div>
-<div class="ctrl"><div class="cr"><div class="pg" id="tierP"><button class="pl on" data-t="all">All <span id="cAll">198</span></button><button class="pl" data-t="watchlist">Watchlist <span id="cWl">40</span></button><button class="pl" data-t="early">Early &lt;$50M <span id="cEr">138</span></button><button class="pl" data-t="off_list">Off-List <span id="cOf">20</span></button></div><div class="pg" id="verdP"><button class="pl on" data-vd="all">All Verdicts</button><button class="pl pf" data-vd="Farm">Farm <span id="cF">0</span></button><button class="pl pth" data-vd="Thin">Thin <span id="cT">0</span></button><button class="pl ps" data-vd="Skip">Skip <span id="cS">0</span></button><button class="pl po" data-vd="Off-List">Off-List <span id="cO">0</span></button></div><div class="eg"><button class="bg" id="bRst">Reset</button><button class="bg" id="bCsv">CSV</button><button class="bg" id="bJsn">JSON</button></div></div>
-<div class="cr cr2"><input type="search" id="qIn" class="ci" placeholder="Search protocol, category, chain..."><select id="catS" class="cs"><option value="all">All Categories</option></select><select id="chS" class="cs"><option value="all">All Chains</option></select><select id="srtS" class="cs"><option value="rank">Sort: Implied Value</option><option value="net_hr">Sort: Net $/hr</option><option value="tvl">Sort: TVL</option><option value="hazard">Sort: 12m Hazard</option><option value="change_7d">Sort: 7d Change</option></select><div class="sb"><label>Deposit <select id="depS" class="cs sm"><option value="1000">$1K</option><option value="5000">$5K</option><option value="10000" selected>$10K</option><option value="25000">$25K</option><option value="50000">$50K</option></select></label><label>Drop <select id="drpS" class="cs sm"><option value="0.05">5%</option><option value="0.075" selected>7.5%</option><option value="0.10">10%</option></select></label><label>Wks <select id="wkS" class="cs sm"><option value="4">4w</option><option value="12" selected>12w</option><option value="26">26w</option></select></label></div></div>
-<div class="fs" id="fSum"></div></div>
-<div class="tc"><table class="bt" id="bTbl"><thead><tr><th data-s="rank" class="r">Rank · P10-P90</th><th>Protocol &amp; Tier</th><th data-s="tvl" class="r">TVL · 7d</th><th class="r">Age</th><th data-s="hazard" class="r">12m Hazard</th><th class="r">If Launches</th><th data-s="rank" class="r">Implied (P25-P75)</th><th data-s="net_hr" class="r">Verdict · Net $/hr</th></tr></thead><tbody id="bBody"></tbody></table></div>
-</section>
-<section id="vDetail" class="hi"></section><section id="vLedger" class="hi"></section><section id="vComps" class="hi"></section><section id="vMethod" class="hi"></section>
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EPOCH — Token Launch Radar</title><link rel="stylesheet" href="app.css"></head>
+<body>
+<header class="top">
+  <div class="br"><div class="lg0">E</div><div><h1>EPOCH <span>/ Token Launch Radar</span></h1><div class="sb">Pre-token protocols ranked by Huber size-curve value × 12-month survival hazard — refitted live, zero network.</div></div></div>
+  <nav class="tabs" id="navTabs"><button class="tab on" data-v="board">Board <span class="ct" id="tB">—</span></button><button class="tab" data-v="ledger">Ledger <span class="ct" id="tL">—</span></button><button class="tab" data-v="comps">Comps <span class="ct" id="tC">—</span></button><button class="tab" data-v="method">Method</button></nav>
+  <div class="mt0" id="snapMeta">Loading sealed snapshot…</div>
+</header>
+<main class="wr" id="appRoot">
+  <section id="vBoard">
+    <div class="bn" id="fBan"></div>
+    <div class="kg" id="kpiG"></div>
+    <div class="ag" id="acctG"><div class="pn" id="acctP"></div><div class="pn" id="guardP"></div></div>
+    <div class="ig" id="igStrip"></div>
+    <div class="cg" id="crtG"><div class="cr" id="vcP"></div><div class="cr" id="ocP"></div><div class="cr" id="hoP"></div></div>
+    <div class="cb">
+      <div class="crw">
+        <div class="ps" id="tierP"><button class="pl on" data-t="all">All <span id="cAll">0</span></button><button class="pl" data-t="watchlist">Watchlist <span id="cWl">0</span></button><button class="pl" data-t="early">Early &lt;$50M <span id="cEr">0</span></button><button class="pl" data-t="off_list">Off-List <span id="cOf">0</span></button></div>
+        <div class="ps" id="verdP"><button class="pl on" data-vd="all">All Verdicts</button><button class="pl pf" data-vd="Farm">Farm <span id="cF">0</span></button><button class="pl" data-vd="Thin">Thin <span id="cT">0</span></button><button class="pl pc" data-vd="Caution">Caution <span id="cC">0</span></button><button class="pl" data-vd="Skip">Skip <span id="cS">0</span></button></div>
+        <div class="eg"><button class="bg" id="bRst">Reset</button><button class="bg" id="bCsv">CSV</button><button class="bg" id="bJsn">JSON</button></div>
+      </div>
+      <div class="crw">
+        <input class="si" id="qIn" type="search" placeholder="Search protocol, category, chain…">
+        <select class="sl" id="catS"></select><select class="sl" id="chS"></select>
+        <select class="sl" id="srtS"><option value="rank">Sort: Implied Value</option><option value="net_hr">Sort: Net $/hr</option><option value="tvl">Sort: TVL</option><option value="hazard">Sort: 12m Hazard</option><option value="change_7d">Sort: 7d Change</option></select>
+        <span class="sbl">Deposit</span><select class="sl" id="depS"><option value="1000">$1K</option><option value="5000">$5K</option><option value="10000" selected>$10K</option><option value="25000">$25K</option><option value="50000">$50K</option></select>
+        <span class="sbl">Drop</span><select class="sl" id="drpS"><option value="0.05">5%</option><option value="0.075" selected>7.5%</option><option value="0.1">10%</option></select>
+        <span class="sbl">Wks</span><select class="sl" id="wkS"><option value="8">8w</option><option value="12" selected>12w</option><option value="24">24w</option></select>
+      </div>
+    </div>
+    <div class="fs" id="fSum"></div>
+    <div class="bw"><table class="bt" id="bTbl"><thead><tr><th class="r" data-s="rank">Rank · P10-P90</th><th>Protocol &amp; Tier</th><th class="r" data-s="tvl">TVL · 7d</th><th class="r">Age</th><th class="r" data-s="hazard">12m Hazard</th><th class="r">If Launches</th><th class="r" data-s="rank">Implied (P25-P75)</th><th class="r" data-s="net_hr">Verdict · Net $/hr</th></tr></thead><tbody id="bBody"></tbody></table></div>
+  </section>
+  <section id="vDetail" class="hi"></section><section id="vLedger" class="hi"></section><section id="vComps" class="hi"></section><section id="vMethod" class="hi"></section>
 </main>
-<script src="../data.js"></script><script src="./model.js"></script><script src="./app.js"></script></body></html>
+<script src="../data.js"></script><script src="model.js"></script><script src="app.js"></script>
+</body></html>
