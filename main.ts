@@ -1,4 +1,4 @@
-// EPOCH v5 Token Launch Radar — deterministic Node 22 entrypoint (stdlib only).
+// EPOCH v6 Token Launch Radar — deterministic Node 22 entrypoint (stdlib only).
 // Runs dashboard/model.js directly to produce board.json and passes the raw sealed snapshot + checksum to data.js
 // so the static page refits both stages, every evidence court, and all 200 bootstrap draws live in the browser.
 
@@ -80,13 +80,14 @@ const outDir = readArg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 const skipDossier = process.argv.includes('--skip-dossier');
 
 const snapshot = JSON.parse(readFileSync(inputFile, 'utf8')) as Snapshot;
-const radar = model.buildFullRadar(snapshot, { deposit: 10000, dropShare: 0.075, weeks: 12 });
+const radar = model.buildFullRadar(snapshot, { deposit: 10000, dropShare: 0.075, tgeFloat: 0.25, weeks: 12 });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const board = radar.rows.map((r: any) => ({
   slug: r.slug, name: r.name, rank: r.rank,
   implied_value_usd: r.implied_value_usd,
   cond_value_usd: r.cond_value_usd,
+  mom_mult: r.momMult,
   hazard_12m: r.hazard_12m,
   farm_steps: r.farm_steps,
   tier: r.tier, on_watchlist: r.on_watchlist,
@@ -127,5 +128,5 @@ if (!skipDossier) {
 
 const c = radar.counts as Record<string, number>;
 const ig = radar.integrity as Record<string, unknown>;
-process.stdout.write(`epoch v5: ${c.total} snapshot -> ${c.pre_total} ranked (${c.watchlist} watchlist, ${c.off_list} off-list, ${c.early} early), ${c.live_all} live, ${c.excluded} set-aside | checksum=${ig.checksum}\n`);
-process.stdout.write(`epoch v5: wrote board.json, data.js, dashboard/ (${dashFiles.length} files), screenshots/ (${shotFiles.length} images)${skipDossier ? '' : ', dossier.json'}\n`);
+process.stdout.write(`epoch v6: ${c.total} snapshot -> ${c.pre_total} ranked (${c.watchlist} watchlist, ${c.off_list} off-list, ${c.early} early), ${c.live_all} live, ${c.excluded} set-aside | checksum=${ig.checksum}\n`);
+process.stdout.write(`epoch v6: wrote board.json, data.js, dashboard/ (${dashFiles.length} files), screenshots/ (${shotFiles.length} images)${skipDossier ? '' : ', dossier.json'}\n`);

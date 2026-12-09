@@ -7,36 +7,36 @@
 </head>
 <body>
 <header class="top">
-<div class="fx" style="gap:10px"><div class="logo">E</div><div><h1>EPOCH <span>/ Token Launch Radar</span></h1><div class="subl">Pre-token protocols ranked by Huber size-curve × 12m survival hazard — live refit, zero network.</div></div></div>
-<nav class="fx" id="navTabs"><button class="tab on" data-v="board">Board <span class="cnt" id="cntBoard">—</span></button><button class="tab" data-v="ledger">Ledger <span class="cnt" id="cntLedger">—</span></button><button class="tab" data-v="comps">Comps <span class="cnt" id="cntComps">—</span></button></nav>
+<div class="fx" style="gap:10px"><div class="logo">E</div><div><h1>EPOCH <span>/ Token Launch Radar</span></h1><div class="subl">Huber size-curve × 7d alpha × 12m survival hazard — live refit, zero network.</div></div></div>
+<nav class="fx" id="navTabs"><button class="tab on" data-v="board">Board <span class="cnt" id="cntBoard">—</span></button><button class="tab" data-v="ledger">Ledger <span class="cnt" id="cntLedger">—</span></button><button class="tab" data-v="comps">Comps <span class="cnt" id="cntComps">—</span></button><button class="tab" data-v="method">Method</button></nav>
 <div class="meta" id="snapMeta">Loading…</div>
 </header>
 <main class="wrap" id="appRoot">
 <section id="vBoard">
 <div class="card ban" id="banner"></div>
-<div class="g6" id="kpis"></div>
+<div class="g5" id="kpis"></div>
 <div class="g-ac" id="acctGrid"><div class="card pad" id="acctPanel"></div><div class="card pad" id="guardPanel"></div></div>
 <div class="intg" id="intg"></div>
 <div class="g-ct" id="courtGrid"><div class="card pad ct" id="valCourt"></div><div class="card pad ct" id="oddsCourt"></div><div class="card pad ct" id="honesty"></div></div>
 <div class="card ctrls">
 <div class="crow">
 <div class="pills" id="tierPills"><button class="pill on" data-t="all">All <span id="cAll">0</span></button><button class="pill" data-t="watchlist">Watchlist <span id="cWl">0</span></button><button class="pill" data-t="early">Early &lt;$50M <span id="cEarly">0</span></button><button class="pill" data-t="off_list">Off-List <span id="cOff">0</span></button></div>
-<div class="pills" id="verdictPills"><button class="pill on" data-vd="all">All Verdicts</button><button class="pill pf" data-vd="Farm">Farm <span id="cFarm">0</span></button><button class="pill" data-vd="Thin">Thin <span id="cThin">0</span></button><button class="pill pc" data-vd="Caution">Caution <span id="cCaut">0</span></button><button class="pill" data-vd="Skip">Skip <span id="cSkip">0</span></button></div>
+<div class="pills" id="verdictPills"><button class="pill on" data-vd="all">All</button><button class="pill pf" data-vd="Farm">Farm <span id="cFarm">0</span></button><button class="pill" data-vd="Thin">Thin <span id="cThin">0</span></button><button class="pill pc" data-vd="Caution">Caution <span id="cCaut">0</span></button><button class="pill" data-vd="Skip">Skip <span id="cSkip">0</span></button></div>
 <div class="fx"><button class="btn" id="btnReset">Reset</button><button class="btn" id="btnCsv">CSV</button><button class="btn" id="btnJson">JSON</button></div>
 </div>
 <div class="crow">
 <input class="srch" id="qIn" type="search" placeholder="Search protocol, sector, chain…">
-<select class="sel" id="catSel"></select><select class="sel" id="chSel"></select>
-<select class="sel" id="sortSel"><option value="rank">Sort: Implied</option><option value="net_hr">Sort: Net $/hr</option><option value="tvl">Sort: TVL</option><option value="hazard">Sort: 12m Hazard</option><option value="change_7d">Sort: 7d Change</option></select>
-<span class="lbl">Dep</span><select class="sel" id="depSel"><option value="1000">$1K</option><option value="5000">$5K</option><option value="10000" selected>$10K</option><option value="25000">$25K</option><option value="50000">$50K</option></select>
-<span class="lbl">Drop</span><select class="sel" id="dropSel"><option value="0.05">5%</option><option value="0.075" selected>7.5%</option><option value="0.1">10%</option></select>
-<span class="lbl">Wks</span><select class="sel" id="wkSel"><option value="8">8w</option><option value="12" selected>12w</option><option value="24">24w</option></select>
+<select class="sel" id="catSel"></select><select class="sel" id="chSel"></select><select class="sel" id="sortSel"></select>
+<span class="lbl">Dep</span><select class="sel" id="depSel"></select>
+<span class="lbl">Drop</span><select class="sel" id="dropSel"></select>
+<span class="lbl">Float</span><select class="sel" id="fltSel"></select>
+<span class="lbl">Wks</span><select class="sel" id="wkSel"></select>
 </div>
 </div>
 <div class="brow" id="fSum"></div>
-<div class="card bwrap"><table class="bt" id="bTbl"><thead><tr><th class="r" data-s="rank">Rank · P10-P90</th><th>Protocol &amp; Tier</th><th class="r" data-s="tvl">TVL · 7d</th><th class="r">Age</th><th class="r" data-s="hazard">12m Hazard</th><th class="r">If Launches</th><th class="r" data-s="rank">Implied · P25-P75</th><th class="r" data-s="net_hr">Verdict · Net $/hr</th></tr></thead><tbody id="bBody"></tbody></table></div>
+<div class="card bwrap"><table class="bt" id="bTbl"><thead><tr><th class="r" data-s="rank">Rank · P10-P90</th><th>Protocol &amp; Tier</th><th class="r" data-s="tvl">TVL · 7d Alpha</th><th class="r">Age</th><th class="r" data-s="hazard">12m Hazard</th><th class="r">If Launches</th><th class="r" data-s="rank">Implied · P25-P75</th><th class="r" data-s="net_hr">Verdict · Net $/hr</th></tr></thead><tbody id="bBody"></tbody></table></div>
 </section>
-<section id="vDetail" class="hide"></section><section id="vLedger" class="hide"></section><section id="vComps" class="hide"></section>
+<section id="vDetail" class="hide"></section><section id="vLedger" class="hide"></section><section id="vComps" class="hide"></section><section id="vMethod" class="hide"></section>
 </main>
 <script src="../data.js"></script><script src="model.js"></script><script src="app.js"></script>
 </body>
