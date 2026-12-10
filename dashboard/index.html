@@ -3,36 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MERIDIAN — Pre-Token Launch Valuation &amp; Farm Efficiency Radar</title>
+<title>MERIDIAN — Token Launch Valuation &amp; Farm Radar</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="masthead">
-<div class="masthead-inner">
-<div class="brand-group">
-<span class="brand-mark">MERIDIAN</span>
-<span class="brand-sep" aria-hidden="true"></span>
-<span class="brand-sub">Token Launch Radar</span>
-<span id="snapshot-meta" class="meta-pill">Loading snapshot…</span>
-</div>
-<nav class="nav-tabs" role="tablist" aria-label="Dashboard views">
-<button type="button" class="nav-tab is-active" data-view="board" role="tab">1. Ranked Board</button>
-<button type="button" class="nav-tab" data-view="detail" role="tab">2. Protocol Dossier</button>
-<button type="button" class="nav-tab" data-view="filtered" role="tab">3. Watchlist Farms</button>
-<button type="button" class="nav-tab" data-view="evidence" role="tab">4. Evidence &amp; Ledger</button>
-</nav>
-<div id="verify-badge" class="verify-badge" title="Live browser refit checksum vs board.json">
-<span class="verify-dot"></span>
-<span id="verify-text">Refitting live…</span>
-</div>
-</div>
-</header>
-<main id="app-root" class="page-shell" aria-live="polite">
-<div class="loading-box">Running live Huber-Weighted EB &amp; 5-Term Survival refit…</div>
-</main>
-<script src="../data.js"></script>
-<script src="01-model.js"></script>
-<script src="02-charts.js"></script>
-<script src="03-app.js"></script>
+<header class="masthead"><div class="masthead-inner">
+<div class="brand-group"><span class="brand-mark">MERIDIAN</span><span class="brand-sep"></span><span class="brand-sub">Token Launch Radar</span><span id="snapshot-meta" class="meta-pill">Loading…</span></div>
+<nav class="nav-tabs" role="tablist"><button type="button" class="nav-tab is-active" data-view="board">1. Ranked Board</button><button type="button" class="nav-tab" data-view="detail">2. Protocol Dossier</button><button type="button" class="nav-tab" data-view="filtered">3. Watchlist Farms</button><button type="button" class="nav-tab" data-view="evidence">4. Evidence &amp; Ledger</button></nav>
+<div id="verify-badge" class="verify-badge"><span class="verify-dot"></span><span id="verify-text">Refitting…</span></div>
+</div></header>
+<main id="app-root" class="page-shell"><div class="loading-box">Running live refit…</div></main>
+<script src="../data.js"></script><script src="01-model.js"></script><script src="02-charts.js"></script><script src="03-app.js"></script>
 </body>
 </html>
