@@ -102,54 +102,25 @@ function evaluateValuationCourt(comps,mkt7d){
 const n=comps.length,ord=byDate(comps),cut=floor(n*.6),trI=ord.slice(0,cut),teI=ord.slice(cut),looPreds=new Map(),bks=comps.map(brandKey);
 const st=e=>({rmse:r3(sqrt(sum(e.map(v=>v*v))/e.length)),geo:r2(exp(sum(e.map(abs))/e.length)),med:r2(exp(med(e.map(abs))))});
 const errOf=(p,ft,useF)=>{const pr=predictBase(p,ft);return[log(p.mcap_usd)-(pr.lv+(useF?flowLog(p.change_7d,mkt7d):0)),pr.base];};
-const runFold=(pool,lam,trk,useF=false)=>{
-const h=[0,0,0,0],cnt=(er,ft,o)=>{if(er>=ft.q25&&er<=ft.q75)h[o]++;if(er>=ft.q10&&er<=ft.q90)h[o+1]++;};
-const loo=pool.map((p,i)=>{const ft=fitHuberWeightedCurve(pool.filter((_,j)=>j!==i&&bks[j]!==bks[i]),lam),[er,usd]=errOf(p,ft,useF);if(trk){looPreds.set(p.slug,{usd,miss:r2(exp(abs(er)))});cnt(er,ft,0);}return er;});
-const wfF=fitHuberWeightedCurve(trI.map(i=>pool[i]),lam),wf=teI.map(i=>{const [er]=errOf(pool[i],wfF,useF);if(trk)cnt(er,wfF,2);return er;});
-return{loo:st(loo),wf:st(wf),hon:{loo50:round(100*h[0]/n),loo80:round(100*h[1]/n),wf50:round(100*h[2]/teI.length),wf80:round(100*h[3]/teI.length)}};
-};
-const flat=comps.map(p=>log(p.mcap_usd)-log(max(1,.25*p.tvl_usd))),sizeOnly=runFold(comps,0,false),kept=runFold(comps,EB_PRIOR,true),withF=runFold(comps,EB_PRIOR,false,true);
-const rnd=prng(0x20261114),cats=comps.map(p=>p.category),perms=100,acc=[0,0,0,0];
-for(let k=0;k<perms;k++){
-const sh=cats.slice();for(let i=sh.length-1;i>0;i--){const j=floor(rnd()*(i+1));[sh[i],sh[j]]=[sh[j],sh[i]];}
-const r=runFold(comps.map((p,i)=>({...p,category:sh[i]})),EB_PRIOR,false);
-acc[0]+=r.loo.rmse;acc[1]+=r.loo.geo;acc[2]+=r.wf.rmse;acc[3]+=r.wf.med;
-}
-const mk=(label,status,loo,wf)=>({label,status,loo,wf});
-const rows=[mk('Flat 0.25× TVL Baseline','baseline',st(flat),st(teI.map(i=>flat[i]))),mk('Huber Size Curve: ln(TVL)','step',sizeOnly.loo,sizeOnly.wf),mk('Huber + Weighted EB Sector (λ=8)','kept',kept.loo,kept.wf),mk('100-Perm Shuffled Sector Placebo','placebo',{rmse:r3(acc[0]/perms),geo:r2(acc[1]/perms)},{rmse:r3(acc[2]/perms),med:r2(acc[3]/perms)}),mk('+ Bounded Rel7d Tilt [0.86–1.16×]','tilt',withF.loo,withF.wf)];
+const runFold=(pool,lam,trk,useF=false)=>{const h=[0,0,0,0],cnt=(er,ft,o)=>{if(er>=ft.q25&&er<=ft.q75)h[o]++;if(er>=ft.q10&&er<=ft.q90)h[o+1]++;};const loo=pool.map((p,i)=>{const ft=fitHuberWeightedCurve(pool.filter((_,j)=>j!==i&&bks[j]!==bks[i]),lam),[er,usd]=errOf(p,ft,useF);if(trk){looPreds.set(p.slug,{usd,miss:r2(exp(abs(er)))});cnt(er,ft,0);}return er;});const wfF=fitHuberWeightedCurve(trI.map(i=>pool[i]),lam),wf=teI.map(i=>{const [er]=errOf(pool[i],wfF,useF);if(trk)cnt(er,wfF,2);return er;});return{loo:st(loo),wf:st(wf),hon:{loo50:round(100*h[0]/n),loo80:round(100*h[1]/n),wf50:round(100*h[2]/teI.length),wf80:round(100*h[3]/teI.length)}};};
+const flat=comps.map(p=>log(p.mcap_usd)-log(max(1,.25*p.tvl_usd))),sizeOnly=runFold(comps,0,false),kept=runFold(comps,EB_PRIOR,true),withF=runFold(comps,EB_PRIOR,false,true),rnd=prng(0x20261114),cats=comps.map(p=>p.category),perms=100,acc=[0,0,0,0];
+for(let k=0;k<perms;k++){const sh=cats.slice();for(let i=sh.length-1;i>0;i--){const j=floor(rnd()*(i+1));[sh[i],sh[j]]=[sh[j],sh[i]];}const r=runFold(comps.map((p,i)=>({...p,category:sh[i]})),EB_PRIOR,false);acc[0]+=r.loo.rmse;acc[1]+=r.loo.geo;acc[2]+=r.wf.rmse;acc[3]+=r.wf.med;}
+const mk=(label,status,loo,wf)=>({label,status,loo,wf}),rows=[mk('Flat 0.25× TVL Baseline','baseline',st(flat),st(teI.map(i=>flat[i]))),mk('Huber Size Curve: ln(TVL)','step',sizeOnly.loo,sizeOnly.wf),mk('Huber + Weighted EB Sector (λ=8)','kept',kept.loo,kept.wf),mk('100-Perm Shuffled Sector Placebo','placebo',{rmse:r3(acc[0]/perms),geo:r2(acc[1]/perms)},{rmse:r3(acc[2]/perms),med:r2(acc[3]/perms)}),mk('+ Bounded Rel7d Tilt [0.86–1.16×]','tilt',withF.loo,withF.wf)];
 return{cnt:n,wfTr:cut,wfTe:n-cut,perms,base:rows[0],kept:rows[2],rows,looPreds,hon:kept.hon};
 }
-
 const SURV_COLS=['age','tvl','sec','ch','br'];
 function buildSurvivalMatrix(rows,trR,trY,cols,isLoo,sh=0){
 const bs=sum(trY)/trY.length,bL=log(bs/(1-bs)),cN=new Map(),cP=new Map(),hN=new Map(),hP=new Map();
 trR.forEach((r,i)=>{bump(cN,r.category);bump(cP,r.category,trY[i]);for(const c of r.chains.length?r.chains:['Other']){bump(hN,c);bump(hP,c,trY[i]);}});
 const slo=(nM,pM,k,sP,sN)=>{const rt=((pM.get(k)||0)-sP+EB_PRIOR*bs)/((nM.get(k)||0)-sN+EB_PRIOR);return log(rt/(1-rt))-bL;};
-return rows.map((p,i)=>{
-const sP=isLoo?trY[i]:0,sN=isLoo?1:0,chL=(p.chains.length?p.chains:['Other']).map(c=>slo(hN,hP,c,sP,sN));
-const f={age:ageSig(ageD(p)+sh),tvl:logTvl(p),sec:slo(cN,cP,p.category,sP,sN),ch:.5*(min(...chL)+max(...chL)),br:log(max(1,p.brandCount||1))};
-return[1,...cols.map(k=>f[k])];
-});
+return rows.map((p,i)=>{const sP=isLoo?trY[i]:0,sN=isLoo?1:0,chL=(p.chains.length?p.chains:['Other']).map(c=>slo(hN,hP,c,sP,sN)),f={age:ageSig(ageD(p)+sh),tvl:logTvl(p),sec:slo(cN,cP,p.category,sP,sN),ch:.5*(min(...chL)+max(...chL)),br:log(max(1,p.brandCount||1))};return[1,...cols.map(k=>f[k])];});
 }
-
 function fitSurvivalModel(X,y,ridge=RIDGE_LAMBDA){
 const d=X[0].length,w=new Array(d).fill(0);
-for(let it=0;it<30;it++){
-const g=new Array(d).fill(0),H=Array.from({length:d},(_,r)=>Array.from({length:d},(_,c)=>r===c&&r>0?ridge:0));
-for(let i=0;i<X.length;i++){const pr=sig(dot(X[i],w)),df=pr-y[i],wt=pr*(1-pr)+1e-6;for(let a=0;a<d;a++){g[a]+=X[i][a]*df;for(let b=0;b<d;b++)H[a][b]+=wt*X[i][a]*X[i][b];}}
-for(let a=1;a<d;a++)g[a]+=ridge*w[a];
-const st=solveLinear(H,g);for(let a=0;a<d;a++)w[a]-=st[a];
-if(max(...st.map(abs))<1e-6)break;
-}
+for(let it=0;it<30;it++){const g=new Array(d).fill(0),H=Array.from({length:d},(_,r)=>Array.from({length:d},(_,c)=>r===c&&r>0?ridge:0));for(let i=0;i<X.length;i++){const pr=sig(dot(X[i],w)),df=pr-y[i],wt=pr*(1-pr)+1e-6;for(let a=0;a<d;a++){g[a]+=X[i][a]*df;for(let b=0;b<d;b++)H[a][b]+=wt*X[i][a]*X[i][b];}}for(let a=1;a<d;a++)g[a]+=ridge*w[a];const st=solveLinear(H,g);for(let a=0;a<d;a++)w[a]-=st[a];if(max(...st.map(abs))<1e-6)break;}
 return w;
 }
-
-function scoreBinary(y,ps){
-let br=0,wn=0;const po=[],ne=[];
-for(let i=0;i<y.length;i++){br+=(y[i]-ps[i])**2;(y[i]?po:ne).push(ps[i]);}
-for(const a of po)for(const b of ne)wn+=a>b?1:a===b?.5:0;
-return{brier:r3(br/y.length),auc:r3(po.length&&ne.length?wn/(po.length*ne.length):.5)};
-}
+function scoreBinary(y,ps){let br=0,wn=0;const po=[],ne=[];for(let i=0;i<y.length;i++){br+=(y[i]-ps[i])**2;(y[i]?po:ne).push(ps[i]);}for(const a of po)for(const b of ne)wn+=a>b?1:a===b?.5:0;return{brier:r3(br/y.length),auc:r3(po.length&&ne.length?wn/(po.length*ne.length):.5)};}
 
 // Stage 2: 5-Term L2 Logistic Survival & 24-Month Launch Readiness (7 cohorts, n=436)
 function evaluateSurvivalCourt(liveClean, preToken) {
@@ -192,28 +163,13 @@ function computeIndependenceFactor(p, indep) {
 }
 
 function runBootstrap(comps,pre,preRd,mkt,s1,ind,draws=120){
-const rnd=prng(0x517cc1b7),nC=comps.length,nP=pre.length,rks=Array.from({length:nP},()=>new Array(draws));
-const mults=pre.map(p=>flowMult(p.change_7d,mkt)*((preRd.get(p.slug)||{}).rd||.45)*computeIndependenceFactor(p,ind));
-for(let d=0;d<draws;d++){
-const bf=fitHuberWeightedCurve(Array.from({length:nC},()=>comps[floor(rnd()*nC)]),EB_PRIOR);
-pre.map((p,i)=>({i,slug:p.slug,ev:max(1e3,round(predictBase(p,bf).base*mults[i]))})).sort((a,b)=>b.ev-a.ev||bySlug(a,b)).forEach((o,r)=>{rks[o.i][d]=r+1;});
-}
-const out=new Map();
+const rnd=prng(0x517cc1b7),nC=comps.length,nP=pre.length,rks=Array.from({length:nP},()=>new Array(draws)),mults=pre.map(p=>flowMult(p.change_7d,mkt)*((preRd.get(p.slug)||{}).rd||.45)*computeIndependenceFactor(p,ind)),out=new Map();
+for(let d=0;d<draws;d++){const bf=fitHuberWeightedCurve(Array.from({length:nC},()=>comps[floor(rnd()*nC)]),EB_PRIOR);pre.map((p,i)=>({i,slug:p.slug,ev:max(1e3,round(predictBase(p,bf).base*mults[i]))})).sort((a,b)=>b.ev-a.ev||bySlug(a,b)).forEach((o,r)=>{rks[o.i][d]=r+1;});}
 pre.forEach((p,i)=>{const base=predictBase(p,s1),sr=rks[i].sort((a,b)=>a-b),bv=q=>max(1e3,round(exp(base.lv+q)*mults[i]));out.set(p.slug,{val_p10:bv(s1.q10),val_p25:bv(s1.q25),val_p75:bv(s1.q75),val_p90:bv(s1.q90),rank_low:max(1,round(quant(sr,.1))),rank_high:min(nP,round(quant(sr,.9)))});});
 return out;
 }
-
-function findNearestPeers(p,comps,loo){
-const lt=log(max(p.tvl_usd,1));
-return comps.map(c=>({c,d:(c.category===p.category?0:1.65)+abs(log(max(c.tvl_usd,1))-lt)})).sort((a,b)=>a.d-b.d||bySlug(a.c,b.c)).slice(0,4).map(({c})=>({name:c.name,symbol:c.symbol||'LIVE',category:c.category,tvl_usd:c.tvl_usd,mcap_usd:c.mcap_usd,...(loo&&loo.get(c.slug)?{looUsd:loo.get(c.slug).usd,looMiss:loo.get(c.slug).miss}:{})}));
-}
-
-function selectOptimalChain(chains){
-const ls=chains&&chains.length?chains:['Ethereum'],cf=c=>CHAIN_COSTS[c]||(FAST_CHAINS.has(c)?[.06,1.3]:[.15,1.5]);
-let best=ls[0],info=cf(best),alt=ls[1]||null;
-for(const ch of ls){const c=cf(ch);if(c[0]<info[0]){alt=best;best=ch;info=c;}}
-return{chain:best,alt:alt!==best?alt:null,tx:info[0],br:info[1],nChains:ls.length};
-}
+function findNearestPeers(p,comps,loo){const lt=log(max(p.tvl_usd,1));return comps.map(c=>({c,d:(c.category===p.category?0:1.65)+abs(log(max(c.tvl_usd,1))-lt)})).sort((a,b)=>a.d-b.d||bySlug(a.c,b.c)).slice(0,4).map(({c})=>({name:c.name,symbol:c.symbol||'LIVE',category:c.category,tvl_usd:c.tvl_usd,mcap_usd:c.mcap_usd,...(loo&&loo.get(c.slug)?{looUsd:loo.get(c.slug).usd,looMiss:loo.get(c.slug).miss}:{})}));}
+function selectOptimalChain(chains){const ls=chains&&chains.length?chains:['Ethereum'],cf=c=>CHAIN_COSTS[c]||(FAST_CHAINS.has(c)?[.06,1.3]:[.15,1.5]);let best=ls[0],info=cf(best),alt=ls[1]||null;for(const ch of ls){const c=cf(ch);if(c[0]<info[0]){alt=best;best=ch;info=c;}}return{chain:best,alt:alt!==best?alt:null,tx:info[0],br:info[1],nChains:ls.length};}
 
 // Assumption-Free Farm Engine + Verdict-Branched, Protocol-Differentiated 8-Step Playbooks
 function buildFarmPlan(row,config={}){
@@ -221,10 +177,11 @@ const deposit=config.deposit||10000,share=config.airdropShare!==undefined?config
 const route=selectOptimalChain(row.chains),txGas=route.tx,bridgeFee=route.br,ch=route.chain;
 const {tvl_usd:tvl,change_7d:flow7d,category:sector,name,slug,age_days:ageDays,implied_value_usd:impliedEv}=row;
 const [slipBps,baseApr,setupMin,weeklyMin,deployAct,cadenceAct,riskAct,verifyGap]=PLAYBOOK[sector]||[5,2.6,35,8,`Supply USDC in ${sector}`,'Audit weekly','Exit if TVL drops','vault rules'];
-const fundingGas=r2(bridgeFee+2*txGas),entryGas=r2(2*txGas),weeklyGas=r2(weeks*txGas),exitGas=r2(2*txGas+bridgeFee*.5);
+const isSplit=flow7d!==null&&flow7d<=-5,deployMin=setupMin+(isSplit?10:0);
+const fundingGas=r2(bridgeFee+2*txGas),entryGas=r2((isSplit?3:2)*txGas),weeklyGas=r2(weeks*txGas),exitGas=r2(2*txGas+bridgeFee*.5);
 const gasCost=r2(fundingGas+entryGas+weeklyGas+exitGas),frictionCost=r2((deposit*slipBps*2)/1e4);
 const carryRate=max(0,RISK_FREE_APR-baseApr)/100,carryCost=r2((deposit*carryRate*weeks)/52),totalCost=r2(gasCost+frictionCost+carryCost);
-const auditMin=round(15+25*cl((50e6-tvl)/40e6,0,1)),cadenceMin=weeks*weeklyMin,hours=r2((auditMin+45+setupMin+cadenceMin)/60);
+const auditMin=round(15+25*cl((50e6-tvl)/40e6,0,1)),cadenceMin=weeks*weeklyMin,hours=r2((auditMin+45+deployMin+cadenceMin)/60);
 const depositShare=deposit/max(tvl+deposit,1),bps=r3(depositShare*1e4),fullEvShare=impliedEv*depositShare;
 const bePoolPct=fullEvShare>0?r2(min(999,(100*totalCost)/fullEvShare)):999;
 const h27PoolPct=fullEvShare>0?r2(min(999,(100*(totalCost+27*hours))/fullEvShare)):999;
@@ -237,10 +194,10 @@ const multiSuite=(row.cleanFamilySize||1)>1&&!row.has_live_sibling;
 const riskGuard=row.has_live_sibling?'Live sibling token':severeOutflow?`7d outflow (${f1(flow7d)}%)`:row.own_chain?'Own-chain risk':multiSuite?`Shared brand (${row.cleanFamilySize}x)`:thinDepth?'Sub-$18M depth':null;
 const verdict=severeOutflow||row.has_live_sibling?'Skip':row.own_chain?(netPerHour>=12&&netUsd>0?'Thin':'Skip'):minDeposit!==null&&minDeposit>deposit&&minDeposit<=5e5&&tvl>=2e8&&netPerHour<10?'Whale Only':netUsd<=0?'Skip':thinDepth||thinOutflow?(netPerHour>=12?'Thin':'Skip'):netPerHour>=20&&netApy>=2.2&&bePoolPct<=4.5?'Prime Farm':netPerHour>=10&&netApy>=1.1&&bePoolPct<=7?'Farm':netPerHour>=3?'Thin':'Skip';
 const depLbl=deposit>=1e3?`$${(deposit/1e3).toFixed(deposit%1e3?1:0)}K`:`$${deposit}`,tvlM=f1(tvl/1e6),stopM=f1((tvl*.78)/1e6);
-const sgn=v=>`${v>=0?'+':'-'}$${f1(abs(v))}`,f7=flow7d===null?'n/a':`${f1(flow7d)}%`,shP=(share*100).toFixed(0);
+const sgn=v=>`${v>=0?'+':'-'}$${f1(abs(v))}`,f7=flow7d===null?'n/a':`${f1(flow7d)}%`,sp10=round(share*1e3)/10,shP=sp10%1?f1(sp10):sp10.toFixed(0);
 const summary=`${weeks}w, $${f2(totalCost)} cost; breaks even >${f1(bePoolPct)}% pool, clears $27/h >${f1(h27PoolPct)}%.`;
 const nonEvm=NON_EVM[ch],reentryM=f1(max(5,(impliedEv*.06*deposit)/max(totalCost,1)/1e6));
-const minLbl=minDeposit?(minDeposit>=1e6?`$${f1(minDeposit/1e6)}M`:`$${f1(minDeposit/1e3)}K`):'>$500K';
+const minLbl=minDeposit?(minDeposit>=1e6?`$${f1(minDeposit/1e6)}M`:`$${f1(minDeposit/1e3)}K`):null;
 const isSkip=verdict==='Skip',isW=verdict==='Whale Only';
 const stages=isSkip?['Day 0','Day 0','Day 1','Weekly','Weekly','Bi-Weekly','Event',`Week ${weeks}`]:['Day 0','Day 0','Day 1','Day 1',`Weeks 1–${weeks}`,'Every 2 Weeks','Continuous',`Week ${weeks}`];
 let rows;
@@ -248,24 +205,24 @@ if(isSkip){
 const why=severeOutflow?`${f7} 7d outflow flags stress`:row.has_live_sibling?'live sibling token exists':`$${tvlM}M TVL (${bps} bps) needs >${f1(bePoolPct)}% pool`;
 rows=[
 [0,10,'Hold $0 Deployed',`Do NOT deploy ${depLbl} in ${name} (${slug}): ${why}.`],
-[0,5,'Preserve Carry',`Hold ${depLbl} in ${RISK_FREE_APR}% Treasury/USDC, saving $${f2(totalCost)} over ${weeks}w.`],
-[0,10,'Verify Rules Gap',`Snapshot omits ${verifyGap}; bookmark ${name} on ${ch} for boosts.`],
+[0,5,'Preserve Carry',`Hold ${depLbl} in ${RISK_FREE_APR}% Treasury/USDC, avoiding $${f2(totalCost)} cost over ${weeks}w.`],
+[0,5,'Verify Rules Gap',`Snapshot omits ${verifyGap}; bookmark ${name} on ${ch} for boosts.`],
 [0,5,'Dilution Watch',`Track $${tvlM}M TVL; re-open near $${reentryM}M (≤6% breakeven).`],
 [0,5,'Flow Trigger',flow7d!==null&&flow7d>=2?`+${f7} inflow deepens dilution — wait for TVL plateau.`:`Watch ${f7} 7d flow for 2 calm weeks (>-5%) before sizing.`],
-[0,5,'Scale Trigger',`Re-size ${sector} only at ${minLbl} capital or ≥3× capped boost.`],
-[0,10,'Token Audit',`Confirm ${name} plans an independent token vs parent points.`],
+[0,5,'Scale Trigger',minLbl?`Re-size ${sector} only at ${minLbl} capital or ≥3× capped boost.`:'Negative marginal yield: larger size worsens carry loss; re-open only if TVL halves or ≥3× boost announced.'],
+[0,5,'Token Audit',`Confirm ${name} plans an independent token vs parent points.`],
 [0,10,'Rotate Capital',`Zero-loss review: move ${depLbl} to <5% BE peers vs -$${f2(abs(netUsd))} drag.`],
 ];
 }else{
 const wNote=nonEvm?`Fresh ${nonEvm} wallet on ${ch} for ${name} to isolate approvals.`:`Isolated ${ch} EVM wallet for ${name} (${route.nChains>1?`100% on ${ch}, avoid ${route.nChains}-chain split`:'single-chain'}).`;
-const fNote=flow7d!==null&&flow7d<=-5?`${f7} dip: split 50/50 Wks 1–2 for $${tvlM}M floor.`:flow7d!==null&&flow7d>=3?`+${f7} inflow: enter full ${depLbl} early (${bps} bps).`:`Steady ${f7} flow: 1-tranche ${depLbl} (${bps} bps).`;
+const fNote=isSplit?`${f7} dip: split 50/50 Wks 1–2 (+1 tx, +10m) for $${tvlM}M floor.`:flow7d!==null&&flow7d>=3?`+${f7} inflow: enter full ${depLbl} early (${bps} bps).`:`Steady ${f7} flow: 1-tranche ${depLbl} (${bps} bps).`;
 const cNote=isW?`Watch ${route.nChains}-chain TVL vs ${minLbl}.`:ageDays!==null&&ageDays<520?`Early (${f1(ageDays/365)}y): audit ${route.nChains}-chain points weekly.`:ageDays!==null&&ageDays<900?`TGE window (${f1(ageDays/365)}y): hold ${ch} balance continuously.`:'Enforce 12w carry cap.';
 const rNote=tvl<120e6?`Lean $${tvlM}M (${bps} bps): ${riskAct} before $${f2(carryCost)} carry.`:`$${tvlM}M depth: ${riskAct}; $${f2(carryCost)} carry (${f1(baseApr)}%), -$${f2(totalCost)} 0% loss.`;
 rows=[
 [0,auditMin,isW?'Scale Gate':'Pre-Spend Audit',isW?`${depLbl} (${bps} bps) needs >${f1(bePoolPct)}% pool; clear ${minLbl} & verify ${verifyGap}.`:`Snapshot omits ${verifyGap}; verify ${name} (${slug}) ${route.nChains}-chain contracts before $1.`],
 [0,10,`${ch} Wallet`,wNote],
 [fundingGas,15,`${isW?'Whale':'Fund'} ${ch}`,`${isW?`If ≥${minLbl}, bridge`:`Bridge ${depLbl}`} + $${(gasCost+5).toFixed(0)} gas to ${ch}${route.alt?` (alt: ${route.alt})`:''} ($${f2(txGas)}/tx).`],
-[r2(entryGas+frictionCost),setupMin,isW?`Deploy ≥${minLbl}`:`Deploy ${sector}`,isW?`Whale: ${deployAct} in 1 tranche; retail (<${minLbl}) holds $0.`:`${deployAct} (slip $${f2(frictionCost)}). ${fNote}`],
+[r2(entryGas+frictionCost),deployMin,isW?`Deploy ≥${minLbl}`:`Deploy ${sector}`,isW?`Whale: ${deployAct} (${isSplit?'2 tranches':'1 tranche'}); retail (<${minLbl}) holds $0.`:`${deployAct} (slip $${f2(frictionCost)}). ${fNote}`],
 [weeklyGas,cadenceMin,`${sector} Cadence`,`${cadenceAct} (${weeklyMin}m/w, ${cadenceMin}m). ${cNote}`],
 [carryCost,0,'Carry vs T-Bill',rNote],
 [0,0,'Exit Redlines',`Exit if TVL < $${stopM}M (-22%), 7d ≤ -20%, or BE > 8%.`],
@@ -273,7 +230,7 @@ rows=[
 ];
 }
 const steps=rows.map(([stepCost,mins,title,detail],i)=>({stage:stages[i],cost:stepCost,mins,title,detail}));
-return{chain:ch,share,wks:weeks,poolUsd,bps,gas:gasCost,fric:frictionCost,carry:carryCost,cost:totalCost,hrs:hours,gross:grossUsd,net:netUsd,netHr:netPerHour,apy:netApy,downside:downsideUsd,bePoolPct,h27PoolPct,summary,minDep:minDeposit,guard:riskGuard,verdict,steps,farm_steps:steps.map(s=>`${s.stage} (${s.mins>0?`${s.mins} min`:'included'}, ${s.cost>0?`~$${f2(s.cost)}`:'$0.00'}): ${s.title} — ${s.detail}`)};
+return{chain:ch,share,wks:weeks,poolUsd,bps,gas:gasCost,fric:frictionCost,carry:carryCost,cost:totalCost,hrs:hours,watchHrs:r2(50/60),gross:grossUsd,net:netUsd,netHr:netPerHour,apy:netApy,downside:downsideUsd,bePoolPct,h27PoolPct,summary,minDep:minDeposit,guard:riskGuard,verdict,steps,farm_steps:steps.map(s=>`${s.stage} (${s.mins>0?`${s.mins} min`:'included'}, ${s.cost>0?`~$${f2(s.cost)}`:'$0.00'}): ${s.title} — ${s.detail}`)};
 }
 
 const computeBoardChecksum=rows=>fnv1a(rows.map(r=>`${r.rank}:${r.slug}:${r.implied_value_usd};`).join('')).toString(16).padStart(8,'0');
