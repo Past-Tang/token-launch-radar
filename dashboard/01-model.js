@@ -9,26 +9,16 @@ const FAST_CHAINS=new Set('Sonic Noble Pharos Hyperliquid L1 Plasma Arc Katana M
 const NON_EVM=Object.fromEntries('Solana:Phantom/SOL|Sui:Sui Move/SUI|Stellar:Lobstr/XLM|Algorand:Pera/ALGO|Ripple:Xaman/XRP|Tron:TronLink/TRX|Bitcoin:native BTC|Bittensor:Subtensor/TAO|Starknet:Argent/STRK'.split('|').map(x=>x.split(':')));
 const CHAIN_COSTS=Object.fromEntries('Ethereum:5.5:9.5|Bitcoin:3:5.5|Tron:.4:1.6|Bittensor:.3:2.2|Arbitrum:.18:1.5|Avalanche:.16:1.6|Binance:.14:1.3|Optimism:.12:1.5|Linea:.12:1.5|Scroll:.12:1.5|Starknet:.1:1.6|Base:.09:1.3|Polygon:.05:1.1|Plume Mainnet:.06:1.3|Solana:.02:.9|Sui:.02:1|Stellar:.01:.9|Algorand:.01:.9|Ripple:.02:1|Monad:.03:1.2|Flare:.03:1.1'.split('|').map(x=>{const p=x.split(':');return[p[0],[+p[1],+p[2]]];}));
 const PLAYBOOK=Object.fromEntries([
-'Risk Curators|3|3|30|6|Supply USDC vault|Audit caps|Exit on pause|curator caps',
-'Lending|3|3.1|30|6|Supply stables <40% LTV|Keep HF >1.9|Exit >92% util|borrow caps',
-'Dexs|8|2.2|40|11|Wide LP + 2 swaps/wk|Rebalance monthly|Check fees > IL|fee tier & IL',
-'Derivatives|10|1.3|45|14|Hedged <1.5x perps|Rebalance 2x/wk|Stop >12% funding|funding & ADL',
-'RWA|3|3.5|35|5|Mint treasury vault|Hold snapshots|Check T+1/T+3 exit|KYC & T+1 exit',
-'Onchain Capital Allocator|3|2.9|30|6|Deposit allocator|Audit venues|Exit on depeg|venue SLA',
-'CDP|4|2.4|35|8|Mint stable <45% LTV|Hold >195% peg|Unwind >1.5% off|peg & fees',
-'Basis Trading|4|3.6|30|7|Stake basis vault|Check 14d funding|Budget 7d exit|funding reserve',
-'Restaking|4|2.7|30|7|Delegate LST|Check slash risk|Budget 7-14d exit|slashing queue',
-'Collateral Markets|4|2.6|30|7|Supply LST vault||Budget exit queue|oracle queue',
-'Prediction Market|12|.5|45|15|Quote 2-sided USDC|Refresh 3x/wk|Skip >2% spreads|spread rules',
-'Chain|6|1.4|40|10|Bridge to 3 dApps|Weekly swap/lend|Check bridge depth|bridge caps',
-'Payments|4|.8|35|8|Fund route pool|Rebalance bi-wk|Track vs T-bill|route fees',
-'Yield Aggregator|3|2.9|30|6|Deposit auto vault|||harvest fees',
-'Yield|4|3|30|7|Supply points vault|Track APY/terms|Exit on cut|points locks',
-'CeDeFi|3|3.3|35|7|Deposit CeDeFi vault||Check exit SLA|custody SLA',
-'Staking Pool|3|3.4|30|5|Delegate native stake||Plan unbond epochs|unbond epochs',
-'Insurance|5|2.5|35|8|Supply cover pool||Note lockup|claim lockup',
-'Governance Incentives|5|2.4|35|9|Supply LP & vote|Claim bribes|Watch decay|bribe decay',
-'Stablecoin Wrapper|3|3.1|30|5|Mint wrapped stable|Hold snapshots|Check 1:1 proof|reserve proof',
+'Risk Curators|3|3|30|6|Supply USDC vault|Audit caps|Exit on pause|curator caps','Lending|3|3.1|30|6|Supply stables <40% LTV|Keep HF >1.9|Exit >92% util|borrow caps',
+'Dexs|8|2.2|40|11|Wide LP + 2 swaps/wk|Rebalance monthly|Check fees > IL|fee tier & IL','Derivatives|10|1.3|45|14|Hedged <1.5x perps|Rebalance 2x/wk|Stop >12% funding|funding & ADL',
+'RWA|3|3.5|35|5|Mint treasury vault|Hold snapshots|Check T+1/T+3 exit|KYC & T+1 exit','Onchain Capital Allocator|3|2.9|30|6|Deposit allocator|Audit venues|Exit on depeg|venue SLA',
+'CDP|4|2.4|35|8|Mint stable <45% LTV|Hold >195% peg|Unwind >1.5% off|peg & fees','Basis Trading|4|3.6|30|7|Stake basis vault|Check 14d funding|Budget 7d exit|funding reserve',
+'Restaking|4|2.7|30|7|Delegate LST|Check slash risk|Budget 7-14d exit|slashing queue','Collateral Markets|4|2.6|30|7|Supply LST vault||Budget exit queue|oracle queue',
+'Prediction Market|12|.5|45|15|Quote 2-sided USDC|Refresh 3x/wk|Skip >2% spreads|spread rules','Chain|6|1.4|40|10|Bridge to 3 dApps|Weekly swap/lend|Check bridge depth|bridge caps',
+'Payments|4|.8|35|8|Fund route pool|Rebalance bi-wk|Track vs T-bill|route fees','Yield Aggregator|3|2.9|30|6|Deposit auto vault|||harvest fees',
+'Yield|4|3|30|7|Supply points vault|Track APY/terms|Exit on cut|points locks','CeDeFi|3|3.3|35|7|Deposit CeDeFi vault||Check exit SLA|custody SLA',
+'Staking Pool|3|3.4|30|5|Delegate native stake||Plan unbond epochs|unbond epochs','Insurance|5|2.5|35|8|Supply cover pool||Note lockup|claim lockup',
+'Governance Incentives|5|2.4|35|9|Supply LP & vote|Claim bribes|Watch decay|bribe decay','Stablecoin Wrapper|3|3.1|30|5|Mint wrapped stable|Hold snapshots|Check 1:1 proof|reserve proof',
 ].map(r=>{const p=r.split('|');return[p[0],[+p[1],+p[2],+p[3],+p[4],p[5],p[6]||'Audit weekly',p[7]||'Check exit depth',p[8]||'vault rules']];}));
 
 const cl=(v,a,b)=>v<a?a:v>b?b:v,sig=z=>1/(1+exp(-cl(z,-25,25))),logTvl=p=>log(max(p.tvl_usd,1)/50e6);
@@ -51,22 +41,11 @@ for(let r=n-1;r>=0;r--){let s=M[r][n];for(let k=r+1;k<n;k++)s-=M[r][k]*x[k];x[r]
 return x;
 }
 function classifyUniverse(snap){
-const asMs=msOf(snap.as_of||'2026-11-14'),wl=new Set(snap.watchlist),bT=new Map(),bL=new Map(),cF=new Map();
+const asMs=msOf(snap.as_of||'2026-11-14'),wl=new Set(snap.watchlist),bT=new Map(),bL=new Map(),cF=new Map(),liveAll=[],liveClean=[],comps=[],excl=[],pre=[],exclCounts={},tiers={watchlist:0,off_list:0,early:0},g7s=[];
 for(const r of snap.protocols){const k=brandKey(r);if(!k)continue;bump(bT,k);if(hasTok(r))bump(bL,k);if(!exclReason(r))(cF.get(k)||cF.set(k,[]).get(k)).push(r);}
 let soloN=0,soloL=0,secP=0,secT=0,ownN=0,ownL=0,nonN=0,nonL=0;
 for(const f of cF.values())if(f.length===1){soloN++;if(hasTok(f[0]))soloL++;}else{secP+=f.length-1;secT+=max(0,new Set(f.map(m=>m.gecko_id||m.symbol).filter(Boolean)).size-1);}
-const liveAll=[],liveClean=[],comps=[],excl=[],pre=[],exclCounts={},tiers={watchlist:0,off_list:0,early:0},g7s=[];
-for(const raw of snap.protocols){
-if(raw.change_7d!==null)g7s.push(raw.change_7d);
-const k=brandKey(raw),ms=msOf(raw.listed_at),live=hasTok(raw),sib=k?(bL.get(k)||0)-(live?1:0):0;
-const sole=raw.chains.length===1?raw.chains[0].toLowerCase().split(/\s+/)[0]:'',ownCh=sole.length>=4&&`${raw.slug} ${raw.name||''}`.toLowerCase().includes(sole);
-const p={...raw,category:raw.category||'Other',age_days:Number.isFinite(ms)?max(0,round((asMs-ms)/864e5)):null,brandCount:k?bT.get(k)||1:1,cleanFamilySize:k&&cF.has(k)?cF.get(k).length:1,has_live_sibling:sib>0,own_chain:ownCh};
-const onWl=wl.has(p.slug),bx=exclReason(p),rsn=bx||(!live&&!onWl&&sib>0?'Live Sibling':null);
-if(!bx){if(ownCh){ownN++;if(live)ownL++;}else{nonN++;if(live)nonL++;}}
-if(live){liveAll.push(p);if(!bx){liveClean.push(p);if(p.mcap_usd>0)comps.push(p);}}
-else if(rsn&&!onWl){excl.push({slug:p.slug,name:p.name,category:p.category,tvl_usd:p.tvl_usd,reason:rsn});exclCounts[rsn]=(exclCounts[rsn]||0)+1;}
-else{const tier=onWl?'watchlist':p.tvl_usd>=snap.floor_usd?'off_list':'early';tiers[tier]++;pre.push({...p,tier,on_watchlist:onWl});}
-}
+for(const raw of snap.protocols){if(raw.change_7d!==null)g7s.push(raw.change_7d);const k=brandKey(raw),ms=msOf(raw.listed_at),live=hasTok(raw),sib=k?(bL.get(k)||0)-(live?1:0):0,sole=raw.chains.length===1?raw.chains[0].toLowerCase().split(/\s+/)[0]:'',ownCh=sole.length>=4&&`${raw.slug} ${raw.name||''}`.toLowerCase().includes(sole),p={...raw,category:raw.category||'Other',age_days:Number.isFinite(ms)?max(0,round((asMs-ms)/864e5)):null,brandCount:k?bT.get(k)||1:1,cleanFamilySize:k&&cF.has(k)?cF.get(k).length:1,has_live_sibling:sib>0,own_chain:ownCh},onWl=wl.has(p.slug),bx=exclReason(p),rsn=bx||(!live&&!onWl&&sib>0?'Live Sibling':null);if(!bx){if(ownCh){ownN++;if(live)ownL++;}else{nonN++;if(live)nonL++;}}if(live){liveAll.push(p);if(!bx){liveClean.push(p);if(p.mcap_usd>0)comps.push(p);}}else if(rsn&&!onWl){excl.push({slug:p.slug,name:p.name,category:p.category,tvl_usd:p.tvl_usd,reason:rsn});exclCounts[rsn]=(exclCounts[rsn]||0)+1;}else{const tier=onWl?'watchlist':p.tvl_usd>=snap.floor_usd?'off_list':'early';tiers[tier]++;pre.push({...p,tier,on_watchlist:onWl});}}
 excl.sort(byTvl);
 return{liveAll,liveClean,comps,excl,exclCounts,pre,mkt7d:r2(med(g7s)),indep:{parentF:ebRatio(secT,secP,soloL/max(1,soloN),.15,.55),ownF:ebRatio(ownL,ownN,nonL/max(1,nonN),.4,.8),secTok:secT,secProd:secP,ownLive:ownL,ownN},counts:{total:snap.protocols.length,live_all:liveAll.length,comps:comps.length,excluded:excl.length,pre_total:pre.length,...tiers}};
 }
@@ -198,20 +177,21 @@ const sgn=v=>`${v>=0?'+':'-'}$${f1(abs(v))}`,f7=flow7d===null?'n/a':`${f1(flow7d
 const summary=`${weeks}w, $${f2(totalCost)} cost; breaks even >${f1(bePoolPct)}% pool, clears $27/h >${f1(h27PoolPct)}%.`;
 const nonEvm=NON_EVM[ch],reentryM=f1(max(5,(impliedEv*.06*deposit)/max(totalCost,1)/1e6));
 const minLbl=minDeposit?(minDeposit>=1e6?`$${f1(minDeposit/1e6)}M`:`$${f1(minDeposit/1e3)}K`):null;
-const isSkip=verdict==='Skip',isW=verdict==='Whale Only';
-const stages=isSkip?['Day 0','Day 0','Day 1','Weekly','Weekly','Bi-Weekly','Event',`Week ${weeks}`]:['Day 0','Day 0','Day 1','Day 1',`Weeks 1–${weeks}`,'Every 2 Weeks','Continuous',`Week ${weeks}`];
+const isSkip=verdict==='Skip',isW=verdict==='Whale Only',bwWatch=round(weeks/2);
+const stages=isSkip?['Day 0','Day 0','Day 1',`Weeks 1–${weeks}`,`Weeks 1–${weeks}`,'Every 2 Weeks','Event',`Week ${weeks}`]:['Day 0','Day 0','Day 1','Day 1',`Weeks 1–${weeks}`,'Every 2 Weeks','Continuous',`Week ${weeks}`];
 let rows;
 if(isSkip){
 const why=severeOutflow?`${f7} 7d outflow flags stress`:row.has_live_sibling?'live sibling token exists':`$${tvlM}M TVL (${bps} bps) needs >${f1(bePoolPct)}% pool`;
+const skipAlt=netUsd<0?`-$${f2(abs(netUsd))} loss`:`+$${f2(netUsd)} (+$${f1(netPerHour)}/h, below $10/h hurdle)`;
 rows=[
 [0,10,'Hold $0 Deployed',`Do NOT deploy ${depLbl} in ${name} (${slug}): ${why}.`],
 [0,5,'Preserve Carry',`Hold ${depLbl} in ${RISK_FREE_APR}% Treasury/USDC, avoiding $${f2(totalCost)} cost over ${weeks}w.`],
 [0,5,'Verify Rules Gap',`Snapshot omits ${verifyGap}; bookmark ${name} on ${ch} for boosts.`],
-[0,5,'Dilution Watch',`Track $${tvlM}M TVL; re-open near $${reentryM}M (≤6% breakeven).`],
-[0,5,'Flow Trigger',flow7d!==null&&flow7d>=2?`+${f7} inflow deepens dilution — wait for TVL plateau.`:`Watch ${f7} 7d flow for 2 calm weeks (>-5%) before sizing.`],
-[0,5,'Scale Trigger',minLbl?`Re-size ${sector} only at ${minLbl} capital or ≥3× capped boost.`:'Negative marginal yield: larger size worsens carry loss; re-open only if TVL halves or ≥3× boost announced.'],
+[0,weeks,'Dilution Watch',`Track $${tvlM}M TVL (1m/w); re-open near $${reentryM}M (≤6% BE).`],
+[0,weeks,'Flow Trigger',flow7d!==null&&flow7d>=2?`+${f7} inflow (1m/w) deepens dilution — wait for TVL plateau.`:`Watch ${f7} 7d flow (1m/w) for 2 calm weeks (>-5%) before sizing.`],
+[0,bwWatch,'Scale Trigger',minLbl?`Re-size ${sector} (1m/2w) only at ${minLbl} or ≥3× boost.`:'Negative marginal yield (1m/2w): larger size worsens carry loss; re-open if TVL halves or ≥3× boost.'],
 [0,5,'Token Audit',`Confirm ${name} plans an independent token vs parent points.`],
-[0,10,'Rotate Capital',`Zero-loss review: move ${depLbl} to <5% BE peers vs -$${f2(abs(netUsd))} drag.`],
+[0,5,'Rotate Capital',`Zero-loss review: move ${depLbl} to <5% BE peers vs ${skipAlt}.`],
 ];
 }else{
 const wNote=nonEvm?`Fresh ${nonEvm} wallet on ${ch} for ${name} to isolate approvals.`:`Isolated ${ch} EVM wallet for ${name} (${route.nChains>1?`100% on ${ch}, avoid ${route.nChains}-chain split`:'single-chain'}).`;
@@ -229,25 +209,19 @@ rows=[
 [exitGas,20,'Unwind & Outcome',`${summary} At ${shP}% pool: ${sgn(netUsd)} (${sgn(netPerHour)}/h).`],
 ];
 }
-const steps=rows.map(([stepCost,mins,title,detail],i)=>({stage:stages[i],cost:stepCost,mins,title,detail}));
-return{chain:ch,share,wks:weeks,poolUsd,bps,gas:gasCost,fric:frictionCost,carry:carryCost,cost:totalCost,hrs:hours,watchHrs:r2(50/60),gross:grossUsd,net:netUsd,netHr:netPerHour,apy:netApy,downside:downsideUsd,bePoolPct,h27PoolPct,summary,minDep:minDeposit,guard:riskGuard,verdict,steps,farm_steps:steps.map(s=>`${s.stage} (${s.mins>0?`${s.mins} min`:'included'}, ${s.cost>0?`~$${f2(s.cost)}`:'$0.00'}): ${s.title} — ${s.detail}`)};
+const steps=rows.map(([stepCost,mins,title,detail],i)=>({stage:stages[i],cost:stepCost,mins,title,detail})),watchHrs=r2(isSkip?sum(rows.map(x=>x[1]))/60:0);
+return{chain:ch,share,wks:weeks,poolUsd,bps,gas:gasCost,fric:frictionCost,carry:carryCost,cost:totalCost,hrs:hours,watchHrs,gross:grossUsd,net:netUsd,netHr:netPerHour,apy:netApy,downside:downsideUsd,bePoolPct,h27PoolPct,summary,minDep:minDeposit,guard:riskGuard,verdict,steps,farm_steps:steps.map(s=>`${s.stage} (${s.mins>0?`${s.mins} min`:'included'}, ${s.cost>0?`~$${f2(s.cost)}`:'$0.00'}): ${s.title} — ${s.detail}`)};
 }
 
 const computeBoardChecksum=rows=>fnv1a(rows.map(r=>`${r.rank}:${r.slug}:${r.implied_value_usd};`).join('')).toString(16).padStart(8,'0');
 function buildRadarModel(snap,farmCfg){
-const cfg=farmCfg||{deposit:10000,airdropShare:.10,weeks:12},u=classifyUniverse(snap),s1=fitHuberWeightedCurve(u.comps,EB_PRIOR),vc=evaluateValuationCourt(u.comps,u.mkt7d);
-const surv=evaluateSurvivalCourt(u.liveClean,u.pre),boot=runBootstrap(u.comps,u.pre,surv.preRd,u.mkt7d,s1,u.indep,120),ancUsd=round(exp(s1.beta[0]));
-const rows=u.pre.map(p=>{
-const b=predictBase(p,s1),fl=flowMult(p.change_7d,u.mkt7d),rd=surv.preRd.get(p.slug)||{cdfNow:.4,cdf24m:.7,rd:.5},ind=computeIndependenceFactor(p,u.indep);
-const row={...p,anchor_usd:ancUsd,size_mult:r3(b.sM),sector_mult:r3(b.cM),base_value_usd:b.base,flow_mult:fl,cdf_now:rd.cdfNow,cdf_24m:rd.cdf24m,readiness_24m:rd.rd,independence_factor:ind,implied_value_usd:max(1e3,round(b.base*fl*rd.rd*ind)),...boot.get(p.slug),peers:findNearestPeers(p,u.comps,vc.looPreds)};
-row.farm=buildFarmPlan(row,cfg);row.farm_steps=row.farm.farm_steps;return row;
-}).sort((a,b)=>b.implied_value_usd-a.implied_value_usd||bySlug(a,b));
+const cfg=farmCfg||{deposit:10000,airdropShare:.10,weeks:12},u=classifyUniverse(snap),s1=fitHuberWeightedCurve(u.comps,EB_PRIOR),vc=evaluateValuationCourt(u.comps,u.mkt7d),surv=evaluateSurvivalCourt(u.liveClean,u.pre),boot=runBootstrap(u.comps,u.pre,surv.preRd,u.mkt7d,s1,u.indep,120),ancUsd=round(exp(s1.beta[0]));
+const rows=u.pre.map(p=>{const b=predictBase(p,s1),fl=flowMult(p.change_7d,u.mkt7d),rd=surv.preRd.get(p.slug)||{cdfNow:.4,cdf24m:.7,rd:.5},ind=computeIndependenceFactor(p,u.indep),row={...p,anchor_usd:ancUsd,size_mult:r3(b.sM),sector_mult:r3(b.cM),base_value_usd:b.base,flow_mult:fl,cdf_now:rd.cdfNow,cdf_24m:rd.cdf24m,readiness_24m:rd.rd,independence_factor:ind,implied_value_usd:max(1e3,round(b.base*fl*rd.rd*ind)),...boot.get(p.slug),peers:findNearestPeers(p,u.comps,vc.looPreds)};row.farm=buildFarmPlan(row,cfg);row.farm_steps=row.farm.farm_steps;return row;}).sort((a,b)=>b.implied_value_usd-a.implied_value_usd||bySlug(a,b));
 rows.forEach((r,i)=>{r.rank=i+1;});
 const evaluateWhatIf=r=>{const g7=r.change_7d===null?u.mkt7d:r.change_7d;return[['TVL Doubles (+100%)',2,0,0,0],['TVL Halves (-50%)',.5,0,0,0],['7d Flow +20% Alpha',1,20,0,0],['7d Flow -20% Outflow',1,-20,0,0],['+1 Year Tokenless',1,0,365,0],['Toggle Watchlist Flag',1,0,0,1]].map(([lbl,tm,df,da,tw])=>{const a={...r,tvl_usd:round(r.tvl_usd*tm),change_7d:df?g7+df:r.change_7d,age_days:da?ageD(r)+da:r.age_days,on_watchlist:tw?!r.on_watchlist:r.on_watchlist},val=max(1e3,round(predictBase(a,s1).base*flowMult(a.change_7d,u.mkt7d)*surv.predictReadiness(a)*computeIndependenceFactor(a,u.indep)));return{lbl,val,ratio:r2(val/max(r.implied_value_usd,1))};});};
 const vCounts={},preCats=new Set(u.pre.map(p=>p.category)),slim=c=>({name:c.name,symbol:c.symbol||'LIVE',category:c.category,tvl_usd:c.tvl_usd,mcap_usd:c.mcap_usd});let wlFarms=0;
 for(const r of rows){const vd=r.farm.verdict;vCounts[vd]=(vCounts[vd]||0)+1;if(r.on_watchlist&&(vd==='Prime Farm'||vd==='Farm'))wlFarms++;}
-const secList=[...s1.secEff.entries()].filter(([n])=>preCats.has(n)).map(([name,val])=>({name,mult:r2(exp(val))})).sort((a,b)=>b.mult-a.mult);
-const {pre_total,live_all,excluded}=u.counts;
+const secList=[...s1.secEff.entries()].filter(([n])=>preCats.has(n)).map(([name,val])=>({name,mult:r2(exp(val))})).sort((a,b)=>b.mult-a.mult),{pre_total,live_all,excluded}=u.counts;
 return{as_of:snap.as_of,ebPrior:EB_PRIOR,mkt7d:u.mkt7d,indep:u.indep,counts:u.counts,vCounts,wlFarms,exclCounts:u.exclCounts,excluded:u.excl,comps:u.comps.map(slim).sort(byTvl),topLive:u.liveAll.filter(c=>c.mcap_usd>0).sort(byTvl).slice(0,6).map(slim),stage1:{beta0:+s1.beta[0].toFixed(4),beta1:+s1.beta[1].toFixed(4),ancUsd,q25:r3(s1.q25),q75:r3(s1.q75),topSec:secList.slice(0,3),botSec:secList.slice(-3).reverse()},vc,surv,rows,evaluateWhatIf,integrity:{checksum:computeBoardChecksum(rows),rows:rows.length,totalImplied:sum(rows.map(r=>r.implied_value_usd)),wlCov:rows.filter(r=>r.on_watchlist).length,wlTot:snap.watchlist.length,ledTot:pre_total+live_all+excluded,snapTot:snap.protocols.length}};
 }
 root.RadarModel={EB_PRIOR,RISK_FREE_APR,classifyUniverse,fitHuberWeightedCurve,evaluateValuationCourt,evaluateSurvivalCourt,computeIndependenceFactor,buildFarmPlan,computeBoardChecksum,buildRadarModel};

@@ -2,7 +2,7 @@
 'use strict';
 const {max,min,log10,exp,log,abs,ceil}=Math,N='#0f1e36',E='#0e7c66',R='#b83a3a',I='#24344c',G='#ebe6dc',A='#b7791f',W='#fff',M='#526072',S='#335275';
 const cl=v=>v<0?0:v>1?1:v,f0=v=>v.toFixed(0),f1=v=>v.toFixed(1),f2=v=>v.toFixed(2),lg=(v,f=1)=>log10(max(v||f,f)),mp=(a,fn)=>a.map(fn).join(''),pt=(x,y)=>`${f1(x)},${f1(y)}`;
-const esc=s=>String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const esc=s=>String(s??'').replace(/[&<>"]/g,m=>`&#${m.charCodeAt(0)};`);
 const sA=(s,w=1,d)=>s?` stroke="${s}"${w!==1?` stroke-width="${w}"`:''}${d?` stroke-dasharray="${d}"`:''}`:'';
 const ln=(x1,y1,x2,y2,s,w,d)=>`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"${sA(s,w,d)}/>`,pln=(p,s,w,d)=>`<polyline points="${p.join(' ')}" fill="none"${sA(s,w,d)}/>`;
 const tx=(x,y,s,a,z=10.5,f=M,w=500)=>`<text x="${f1(x)}" y="${f1(y)}" text-anchor="${a==='s'?'start':a==='e'?'end':'middle'}" font-size="${z}"${w!==500?` font-weight="${w}"`:''} fill="${f}">${esc(s)}</text>`;
@@ -25,38 +25,19 @@ if(r){const sx=mx(r.tvl_usd),syB=my(r.base_value_usd),syE=my(r.implied_value_usd
 return svg(590,180,b+tx(313,176,'Protocol TVL (log scale, USD)',0,10.5,I,600)+ay(12,86,'Market Cap')+leg([['l',48,N,`Huber TVL^${f2(s1.beta1)}`],['r',142,E,'P25–P75'],['d',202,E,`${r?r.category:'Sector'} Comps`],['l',288,R,'0.25× TVL','3,2'],['o',366,A,'Base (Pre-Ready)'],['d',472,R,'Implied EV']],11,9.6));
 }
 function renderCapitalFrontierSvg(rows,hiSlug){
-const tvls=rows.map(r=>lg(r.tvl_usd,5e6)),hrs=rows.map(r=>r.farm.netHr);
-const loX=min(7.62,...tvls)-.07,hiX=max(8.56,...tvls)+.07,loY=min(5,...hrs)-2,hiY=max(29,...hrs)+4;
-const mx=t=>54+cl((lg(t,5e6)-loX)/max(.3,hiX-loX))*1284,my=v=>18+(1-cl((v-loY)/max(10,hiY-loY)))*122,yF=my(10),yH=my(27),xS=mx(min(360e6,10**hiX));
+const tvls=rows.map(r=>lg(r.tvl_usd,5e6)),hrs=rows.map(r=>r.farm.netHr),loX=min(7.62,...tvls)-.07,hiX=max(8.56,...tvls)+.07,loY=min(5,...hrs)-2,hiY=max(29,...hrs)+4,mx=t=>54+cl((lg(t,5e6)-loX)/max(.3,hiX-loX))*1284,my=v=>18+(1-cl((v-loY)/max(10,hiY-loY)))*122,yF=my(10),yH=my(27),xS=mx(min(360e6,10**hiX)),step=hiY-loY>35?15:5;
 let b=rc(54,18,max(0,xS-54),max(0,yF-18),E,.06)+tx(54,12,'SWEET SPOT FRONTIER (High Net $/hr · Low Breakeven Pool & TVL Dilution)','s',10.2,E,700),dB='',tB='';
-const step=hiY-loY>35?15:5;
 for(let v=ceil(loY/step)*step;v<=hiY;v+=step){const y=my(v);b+=ln(54,y,1338,y,G)+tx(46,y+3.5,`$${v}/h`,'e');}
 b+=mp([5e7,7.5e7,1e8,1.5e8,2.5e8,4e8].filter(v=>log10(v)>=loX&&log10(v)<=hiX),v=>{const x=mx(v);return ln(x,18,x,140,G)+tx(x,153,u(v));});
 if(10>=loY&&10<=hiY)b+=ln(54,yF,1338,yF,E,1.3,'4,3')+tx(1334,yF+11,'$10/hr Farm Threshold (10% Pool)','e',9.8,E,600);
 if(27>=loY&&27<=hiY)b+=ln(54,yH,1338,yH,A,1.2,'3,3')+tx(1334,yH-4,'$27/hr Institutional Hurdle','e',9.8,A,600);
-const pts=rows.slice().sort((a,c)=>c.farm.netHr-a.farm.netHr).map(row=>({row,cx:mx(row.tvl_usd),cy:my(row.farm.netHr),r:max(5.5,min(12.5,3.6+lg(row.implied_value_usd/1e6)*6.2))}));
-const pl=[[54,1338,yF-6,yF+6],[1130,1338,yF,yF+16],[54,1338,yH-6,yH+6],[1165,1338,yH-15,yH+2],...pts.map(p=>[p.cx-p.r-3,p.cx+p.r+3,p.cy-p.r-2,p.cy+p.r+2])];
-pts.forEach(({row,cx,cy,r})=>{
-const f=row.farm,v=f.verdict,pr=v==='Prime Farm',hi=row.slug===hiSlug,lb=`${row.name} ($${f0(f.netHr)}/h · ${f1(f.bePoolPct)}%)`,tw=lb.length*5.4;
-dB+=dt(cx,cy,r,pr?E:v==='Farm'?'#2c698d':A,hi?.94:.78,hi?N:W,hi?2.2:1.4);
-const os=[[r+8,3.5,'s'],[-r-8,3.5,'e'],[0,-r-7],[0,r+14],[0,-r-24],[0,r+27],[0,-r-36],[0,r+38],...[[10,-12],[10,16],[22,-22],[22,25],[34,-28],[34,30],[48,-32],[48,34],[66,-16],[66,22],[28,42]].flatMap(([x,y])=>[[r+x,y,'s'],[-r-x,y,'e']])];
-for(const[dx,dy,an]of os){
-const lx=cx+dx,ly=cy+dy,l=an==='s'?lx:an==='e'?lx-tw:lx-tw/2,rt=l+tw;
-if(l<56||rt>1336||ly<25||ly>139||pl.some(o=>!(rt<o[0]-3||l>o[1]+3||ly+2<o[2]-2||ly-10>o[3]+2)))continue;
-pl.push([l,rt,ly-10,ly+2]);
-if(abs(dx)>r+13||abs(dy)>r+15)tB+=ln(cx,cy,an==='s'?l-2:an==='e'?rt+2:lx,ly-3,'#94a3b8',.9);
-tB+=tx(lx,ly,lb,an,10,hi?N:I,hi||pr?700:600);break;
-}
-});
+const pts=rows.slice().sort((a,c)=>c.farm.netHr-a.farm.netHr).map(row=>({row,cx:mx(row.tvl_usd),cy:my(row.farm.netHr),r:max(5.5,min(12.5,3.6+lg(row.implied_value_usd/1e6)*6.2))})),pl=[[54,1338,yF-6,yF+6],[1130,1338,yF,yF+16],[54,1338,yH-6,yH+6],[1165,1338,yH-15,yH+2],...pts.map(p=>[p.cx-p.r-3,p.cx+p.r+3,p.cy-p.r-2,p.cy+p.r+2])];
+pts.forEach(({row,cx,cy,r})=>{const f=row.farm,v=f.verdict,pr=v==='Prime Farm',hi=row.slug===hiSlug,lb=`${row.name} ($${f0(f.netHr)}/h · ${f1(f.bePoolPct)}%)`,tw=lb.length*5.4;dB+=dt(cx,cy,r,pr?E:v==='Farm'?'#2c698d':A,hi?.94:.78,hi?N:W,hi?2.2:1.4);const os=[[r+8,3.5,'s'],[-r-8,3.5,'e'],[0,-r-7],[0,r+14],[0,-r-24],[0,r+27],[0,-r-36],[0,r+38],...[[10,-12],[10,16],[22,-22],[22,25],[34,-28],[34,30],[48,-32],[48,34],[66,-16],[66,22],[28,42]].flatMap(([x,y])=>[[r+x,y,'s'],[-r-x,y,'e']])];for(const[dx,dy,an]of os){const lx=cx+dx,ly=cy+dy,l=an==='s'?lx:an==='e'?lx-tw:lx-tw/2,rt=l+tw;if(l<56||rt>1336||ly<25||ly>139||pl.some(o=>!(rt<o[0]-3||l>o[1]+3||ly+2<o[2]-2||ly-10>o[3]+2)))continue;pl.push([l,rt,ly-10,ly+2]);if(abs(dx)>r+13||abs(dy)>r+15)tB+=ln(cx,cy,an==='s'?l-2:an==='e'?rt+2:lx,ly-3,'#94a3b8',.9);tB+=tx(lx,ly,lb,an,10,hi?N:I,hi||pr?700:600);break;}});
 return svg(1360,168,b+dB+tB+tx(696,164,'Protocol TVL Dilution (log USD) · Bubble = Implied EV · Label = Net $/hr · BE Pool %',0,10.2,I,600)+ay(14,78,'Net $/hr'));
 }
 function renderAgeSurvivalCurveSvg(surv){
 const ch=surv.ageCohorts||[],cw=550/max(1,ch.length),bw=min(44,cw*.56),my=v=>24+(1-cl(v))*124,cdf=[],rdy=[];
-let dB='',b=mp([0,.25,.5,.75,1],t=>{const y=my(t);return ln(44,y,594,y,G)+tx(38,y+3.5,`${f0(t*100)}%`,'e',10);})+mp(ch,(c,i)=>{
-const cx=44+cw*i+cw/2,yB=my(c.empiricalRate),yF=my(c.fittedNow),yR=my(c.curveReadiness);
-cdf.push(pt(cx,yF));rdy.push(pt(cx,yR));dB+=dt(cx,yF,3.4,N)+dt(cx,yR,3.8,E,1,W,1.2);
-return rc(cx-bw/2,yB,bw,max(2,148-yB),S,.22,S)+tx(cx,142,`${f0(c.empiricalRate*100)}%`,0,10,I,700)+tx(cx,161,c.label,0,10.2,I,600)+tx(cx,173,`n=${c.count}`,0,9.5,'#637083');
-});
+let dB='',b=mp([0,.25,.5,.75,1],t=>{const y=my(t);return ln(44,y,594,y,G)+tx(38,y+3.5,`${f0(t*100)}%`,'e',10);})+mp(ch,(c,i)=>{const cx=44+cw*i+cw/2,yB=my(c.empiricalRate),yF=my(c.fittedNow),yR=my(c.curveReadiness);cdf.push(pt(cx,yF));rdy.push(pt(cx,yR));dB+=dt(cx,yF,3.4,N)+dt(cx,yR,3.8,E,1,W,1.2);return rc(cx-bw/2,yB,bw,max(2,148-yB),S,.22,S)+tx(cx,142,`${f0(c.empiricalRate*100)}%`,0,10,I,700)+tx(cx,161,c.label,0,10.2,I,600)+tx(cx,173,`n=${c.count}`,0,9.5,'#637083');});
 return svg(610,180,b+(cdf.length>1?pln(cdf,N,2.2)+pln(rdy,E,2.4,'6,3'):'')+dB+leg([['r',44,S,'Empirical Token Rate'],['l',190,N,'Fitted CDF F(age)'],['l',334,E,'24m Launch Readiness','5,2']],9.5,10.5));
 }
 root.RadarCharts={esc,f0,f1,f2,mp,formatCompactUsd,renderInlineBulletSvg,renderWaterfallBridgeSvg,renderLogRegressionScatterSvg,renderCapitalFrontierSvg,renderAgeSurvivalCurveSvg};
