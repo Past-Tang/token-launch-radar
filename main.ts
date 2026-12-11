@@ -1,4 +1,4 @@
-// MERIDIAN v7 Token Launch Radar — Deterministic Node 22 Entrypoint (stdlib only)
+// MERIDIAN v8 Token Launch Radar — Deterministic Node 22 Entrypoint (stdlib only)
 // Loads dashboard/01-model.js directly to produce /output/board.json and writes the sealed raw snapshot
 // plus FNV-1a verification manifest to /output/data.js so the static dashboard refits live in the browser.
 
@@ -120,7 +120,7 @@ const outDir = readCliArg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output')
 const skipDossier = process.argv.includes('--skip-dossier');
 
 const snapshot = JSON.parse(readFileSync(inputFile, 'utf8')) as Snapshot;
-const radar = radarModel.buildRadarModel(snapshot, { deposit: 10000, airdropShare: 0.20, weeks: 12 });
+const radar = radarModel.buildRadarModel(snapshot, { deposit: 10000, airdropShare: 0.10, weeks: 12 });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const boardRows = radar.rows.map((r: any) => ({
@@ -148,7 +148,11 @@ const boardRows = radar.rows.map((r: any) => ({
   farm_verdict: r.farm.verdict,
   farm_net_per_hr: r.farm.netHr,
   farm_carry_usd: r.farm.carry,
+  farm_downside_usd: r.farm.downside,
+  breakeven_pool_pct: r.farm.bePoolPct,
+  hurdle_27hr_pool_pct: r.farm.h27PoolPct,
   farm_min_viable_usd: r.farm.minDep,
+  farm_summary: r.farm.summary,
   risk_guard: r.farm.guard,
 }));
 
@@ -206,8 +210,8 @@ if (!skipDossier) {
 const counts = radar.counts as Record<string, number>;
 const integ = radar.integrity as Record<string, unknown>;
 process.stdout.write(
-  `meridian v7: ${counts.total} snapshot -> ${counts.pre_total} ranked (${counts.watchlist} watchlist, ${counts.off_list} off-list, ${counts.early} early), ${counts.live_all} live, ${counts.excluded} excluded | checksum=${integ.checksum}\n`
+  `meridian v8: ${counts.total} snapshot -> ${counts.pre_total} ranked (${counts.watchlist} watchlist, ${counts.off_list} off-list, ${counts.early} early), ${counts.live_all} live, ${counts.excluded} excluded | checksum=${integ.checksum}\n`
 );
 process.stdout.write(
-  `meridian v7: wrote board.json, data.js, dashboard/ (${dashFiles.length} files), screenshots/ (${shotFiles.length} images)${skipDossier ? '' : ', dossier.json'}\n`
+  `meridian v8: wrote board.json, data.js, dashboard/ (${dashFiles.length} files), screenshots/ (${shotFiles.length} images)${skipDossier ? '' : ', dossier.json'}\n`
 );
