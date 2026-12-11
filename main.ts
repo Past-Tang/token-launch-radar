@@ -1,6 +1,6 @@
-// MERIDIAN v8 Token Launch Radar — Deterministic Node 22 Entrypoint (stdlib only)
-// Loads dashboard/01-model.js directly to produce /output/board.json and writes the sealed raw snapshot
-// plus FNV-1a verification manifest to /output/data.js so the static dashboard refits live in the browser.
+// MERIDIAN v9 Token Launch Radar — Deterministic Node 22 Entrypoint (stdlib only)
+// Shares dashboard/01-model.js between Node and the static browser workbench so /output/board.json
+// and the live client refit produce identical conditional launch valuations and farm playbooks.
 
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -120,37 +120,35 @@ const outDir = readCliArg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output')
 const skipDossier = process.argv.includes('--skip-dossier');
 
 const snapshot = JSON.parse(readFileSync(inputFile, 'utf8')) as Snapshot;
-const radar = radarModel.buildRadarModel(snapshot, { deposit: 10000, airdropShare: 0.10, weeks: 12 });
+const radar = radarModel.buildRadarModel(snapshot, { deposit: 10000, airdropShare: 0.075, targetHourly: 25, weeks: 12 });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const boardRows = radar.rows.map((r: any) => ({
   slug: r.slug,
   name: r.name,
   rank: r.rank,
+  farm_priority: r.farm_priority,
   implied_value_usd: r.implied_value_usd,
   base_value_usd: r.base_value_usd,
-  flow_mult: r.flow_mult,
-  readiness_24m: r.readiness_24m,
-  independence_factor: r.independence_factor,
+  peer_mult: r.peer_mult,
   farm_steps: r.farm_steps,
   tier: r.tier,
   on_watchlist: r.on_watchlist,
+  off_list_note: r.off_list_note,
   category: r.category,
   tvl_usd: r.tvl_usd,
   change_7d: r.change_7d,
-  age_days: r.age_days,
+  listed_at: r.listed_at,
+  tracked_days: r.tracked_days,
   val_p25: r.val_p25,
   val_p75: r.val_p75,
-  val_p10: r.val_p10,
-  val_p90: r.val_p90,
-  rank_low: r.rank_low,
-  rank_high: r.rank_high,
   farm_verdict: r.farm.verdict,
   farm_net_per_hr: r.farm.netHr,
-  farm_carry_usd: r.farm.carry,
+  farm_cost_usd: r.farm.cost,
+  farm_hours: r.farm.hrs,
   farm_downside_usd: r.farm.downside,
   breakeven_pool_pct: r.farm.bePoolPct,
-  hurdle_27hr_pool_pct: r.farm.h27PoolPct,
+  hurdle_pool_pct: r.farm.hurdlePoolPct,
   farm_min_viable_usd: r.farm.minDep,
   farm_summary: r.farm.summary,
   risk_guard: r.farm.guard,
@@ -169,9 +167,9 @@ safeChmod(join(outDir, 'board.json'), 0o644);
 
 const safeSnapshotJson = JSON.stringify(snapshot).replace(/</g, '\\u003c');
 const safeManifestJson = JSON.stringify({
-  checksum: radar.integrity.checksum,
-  rows: radar.integrity.rows,
-  totalImplied: radar.integrity.totalImplied,
+  checksum: radar.checksum,
+  rows: radar.rows.length,
+  totalImplied: radar.rows.reduce((s: number, r: { implied_value_usd: number }) => s + r.implied_value_usd, 0),
 });
 writeFileSync(
   join(outDir, 'data.js'),
@@ -183,8 +181,8 @@ const dashFiles = copyFlatDirectory(join(here, 'dashboard'), join(outDir, 'dashb
 const shotFiles = copyFlatDirectory(join(here, 'screenshots'), join(outDir, 'screenshots'));
 
 if (!skipDossier) {
-  if (shotFiles.length < 3 || shotFiles.length > 4) {
-    process.stderr.write(`meridian: expected 3-4 screenshots, got ${shotFiles.length}\n`);
+  if (shotFiles.length !== 3) {
+    process.stderr.write(`meridian: expected 3 screenshots for v9 judge view, got ${shotFiles.length}\n`);
     process.exit(1);
   }
   for (const name of shotFiles) {
@@ -208,10 +206,9 @@ if (!skipDossier) {
 }
 
 const counts = radar.counts as Record<string, number>;
-const integ = radar.integrity as Record<string, unknown>;
 process.stdout.write(
-  `meridian v8: ${counts.total} snapshot -> ${counts.pre_total} ranked (${counts.watchlist} watchlist, ${counts.off_list} off-list, ${counts.early} early), ${counts.live_all} live, ${counts.excluded} excluded | checksum=${integ.checksum}\n`
+  `meridian v9: ${counts.total} snapshot -> ${counts.pre_total} ranked (${counts.watchlist} watchlist, ${counts.off_list} off-list, ${counts.early} early), ${counts.live} live (${counts.comps} comps), ${counts.excluded} excluded | checksum=${radar.checksum}\n`
 );
 process.stdout.write(
-  `meridian v8: wrote board.json, data.js, dashboard/ (${dashFiles.length} files), screenshots/ (${shotFiles.length} images)${skipDossier ? '' : ', dossier.json'}\n`
+  `meridian v9: wrote board.json, data.js, dashboard/ (${dashFiles.length} files), screenshots/ (${shotFiles.length} images)${skipDossier ? '' : ', dossier.json'}\n`
 );
